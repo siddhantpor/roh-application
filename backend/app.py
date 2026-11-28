@@ -39,6 +39,7 @@ app.config.update(
     GMAIL_USER=os.getenv('GMAIL_USER', ''),
     GMAIL_APP_PASSWORD=os.getenv('GMAIL_APP_PASSWORD', ''),
     TASKS_TOKEN=os.getenv('TASKS_TOKEN', ''),
+    NOTIFY_ONLY=os.getenv('NOTIFY_ONLY', ''),
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true',
     PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=8),

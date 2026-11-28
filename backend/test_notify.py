@@ -34,7 +34,7 @@ class NotifyTests(unittest.TestCase):
         app.config.update({
             'TESTING': True, 'WTF_CSRF_ENABLED': True, 'SESSION_COOKIE_SECURE': False,
             'EMAIL_BACKEND': 'smtp2go', 'SMTP2GO_API_KEY': 'key', 'NOTIFY_FROM': 'roh@example.com',
-            'TASKS_TOKEN': 'tok',
+            'TASKS_TOKEN': 'tok', 'NOTIFY_ONLY': set(),
         })
         self.client = app.test_client()
         auth_client = patch.object(auth.oauth, 'auth0')
@@ -173,6 +173,21 @@ class NotifyTests(unittest.TestCase):
             self.assertEqual(msg['Subject'], 'subj')
             smtp.login.side_effect = notify.smtplib.SMTPAuthenticationError(535, b'bad')
             self.assertFalse(self.real_send_email('x@example.com', 'subj', 'body'))
+
+    def test_notify_only_allowlist(self):
+        app.config['NOTIFY_ONLY'] = {'me@example.com'}
+        with app.test_request_context(), patch.object(notify.requests, 'post') as post:
+            self.assertFalse(self.real_send_email('teammate@example.com', 's', 'b'))
+            post.assert_not_called()
+            self.assertTrue(self.real_send_email('Me@Example.com', 's', 'b'))
+            post.assert_called_once()
+
+    def test_notification_errors_do_not_break_the_page(self):
+        self.sign_in()
+        self.send_email.side_effect = RuntimeError('mail server exploded')
+        response = self.post('/member/events/1/rsvp', rsvp='yes')
+        self.assertEqual(response.status_code, 302)
+        self.db['add_rsvp'].assert_called_once()
 
     def test_send_email_calls_smtp2go_only_with_key(self):
         with app.test_request_context(), patch.object(notify.requests, 'post') as post:

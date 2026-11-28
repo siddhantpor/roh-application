@@ -44,6 +44,10 @@ def init(app):
     app.config['NOTIFY_FROM'] = app.config.get('NOTIFY_FROM', '')
     app.config['GMAIL_USER'] = app.config.get('GMAIL_USER', '')
     app.config['GMAIL_APP_PASSWORD'] = app.config.get('GMAIL_APP_PASSWORD', '')
+    # for local testing against the shared db: only these addresses actually
+    # get mail, everyone else is just logged. blank = send to everyone.
+    only = app.config.get('NOTIFY_ONLY') or ''
+    app.config['NOTIFY_ONLY'] = {a.strip().lower() for a in only.split(',') if a.strip()}
     app.config['TASKS_TOKEN'] = app.config.get('TASKS_TOKEN', '')
     app.add_url_rule('/my-profile/notifications', view_func=handle_prefs, methods=['POST'])
     app.add_url_rule('/tasks/send-reminders', view_func=handle_send_reminders, methods=['POST'])
@@ -85,14 +89,21 @@ def send_email(to, subject, body):
     # returns True if it was actually sent
     config = flask.current_app.config
     backend = config['EMAIL_BACKEND']
+    if config['NOTIFY_ONLY'] and to.strip().lower() not in config['NOTIFY_ONLY']:
+        flask.current_app.logger.info('skipping %s (not in NOTIFY_ONLY): %s', to, subject)
+        return False
     if backend == 'smtp2go' and config['SMTP2GO_API_KEY'] and config['NOTIFY_FROM']:
-        return _send_smtp2go(to, subject, body)
-    if backend == 'gmail' and config['GMAIL_USER'] and config['GMAIL_APP_PASSWORD']:
-        return _send_gmail(to, subject, body)
-    if backend != 'off':
-        flask.current_app.logger.warning('EMAIL_BACKEND=%s but its settings are missing', backend)
-    flask.current_app.logger.info('email not configured, would send to %s: %s', to, subject)
-    return False
+        sent = _send_smtp2go(to, subject, body)
+    elif backend == 'gmail' and config['GMAIL_USER'] and config['GMAIL_APP_PASSWORD']:
+        sent = _send_gmail(to, subject, body)
+    else:
+        if backend != 'off':
+            flask.current_app.logger.warning('EMAIL_BACKEND=%s but its settings are missing', backend)
+        flask.current_app.logger.info('email not configured, would send to %s: %s', to, subject)
+        return False
+    if sent:
+        flask.current_app.logger.info('sent email to %s: %s', to, subject)
+    return sent
 
 
 def _send_gmail(to, subject, body):
@@ -136,6 +147,20 @@ def send_sms(to, body):
     return False
 
 
+def _never_raise(func):
+    # notifications are a side effect of saving something. if they blow up
+    # (db column missing, mail server down) the save still happened and the
+    # user should see the normal page, not a 500
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except Exception as ex:
+            flask.current_app.logger.warning('%s failed: %s', func.__name__, ex)
+            return None
+    wrapper.__name__ = func.__name__
+    return wrapper
+
+
 def _send(person, subject, body, sms_body=None):
     send_email(person['email'], subject, body)
     if sms_body and person['notify_sms'] and person['phone']:
@@ -159,6 +184,7 @@ def _events_link():
 
 #-----------------------------------------------------------------------
 
+@_never_raise
 def account_approved(user_id):
     # always sent, there's no checkbox for this one. only happens once since
     # the admin page only lets you approve a pending account
@@ -172,6 +198,7 @@ def account_approved(user_id):
     send_email(account['email'], 'Your Rays of Hope account is approved', body)
 
 
+@_never_raise
 def new_event(event_id):
     event = database.get_event(event_id)
     if event is None:
@@ -182,6 +209,7 @@ def new_event(event_id):
         send_email(person['email'], 'New event: ' + event['event_title'], body)
 
 
+@_never_raise
 def event_changed(event_id):
     # only people who said yes to this event
     event = database.get_event(event_id)
@@ -193,6 +221,7 @@ def event_changed(event_id):
         send_email(person['email'], 'Updated: ' + event['event_title'], body)
 
 
+@_never_raise
 def rsvp_confirmed(user_id, event_id):
     prefs = database.get_notify_prefs(user_id)
     account = database.get_account(user_id)
@@ -261,6 +290,7 @@ def _members_link():
     return flask.url_for('members', _external=True)
 
 
+@_never_raise
 def new_pending_account(user_id):
     # a volunteer finished signing up and is waiting on the members page
     account = database.get_account(user_id)
@@ -273,6 +303,7 @@ def new_pending_account(user_id):
                    body)
 
 
+@_never_raise
 def hours_need_review(user_id, event_id):
     # someone just checked out. off by default for admins, it's a lot of mail
     account = database.get_account(user_id)
