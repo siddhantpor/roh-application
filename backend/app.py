@@ -79,7 +79,6 @@ def events():
     if tab not in ('upcoming', 'past', 'pending'):
         tab = 'upcoming'
 
-    now = datetime.datetime.now(checkin.LOCAL_TIMEZONE)
     upcoming_events = []
     past_events = []
     for event in database.get_events():
@@ -400,8 +399,12 @@ def member_event_detail(event_id):
 @app.route('/member/events/<int:event_id>/rsvp', methods=['POST'])
 def member_rsvp(event_id):
     auth.authenticate_member()
-    if database.get_event(event_id) is None:
+    event = database.get_event(event_id)
+    if event is None:
         flask.abort(404)
+    if _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
+        flask.flash('That event already happened, you can\'t RSVP to it anymore.')
+        return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
     accepted = flask.request.form.get('rsvp') == 'yes'
     time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     database.add_rsvp(auth.get_user()['user_id'], event_id, accepted, time)

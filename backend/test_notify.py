@@ -51,7 +51,8 @@ class NotifyTests(unittest.TestCase):
         self.account = dict(user_id=1, username='auth0|member', auth0_sub='auth0|member',
                             email='member@example.com', display_name='Member',
                             is_admin=False, approved=True, pending=False)
-        self.event = dict(event_id=1, event_date='2026-12-01', start_time='09:00',
+        # far in the future so the "already happened" check never trips
+        self.event = dict(event_id=1, event_date='2099-06-01', start_time='09:00',
                           end_time='12:00', event_title='Park Cleanup', event_locat='Park',
                           event_descrip='Help clean up.', graphic_link=None,
                           graphic_public_id=None, checkin_code='ABC123', checkout_code='XYZ789',
@@ -134,6 +135,14 @@ class NotifyTests(unittest.TestCase):
         self.post('/member/events/1/rsvp', rsvp='no')
         self.assertEqual(self.send_email.call_count, 1)
 
+    def test_no_rsvp_to_past_events(self):
+        self.sign_in()
+        self.event['event_date'] = '2020-01-01'
+        response = self.post('/member/events/1/rsvp', rsvp='yes')
+        self.assertEqual(response.status_code, 302)
+        self.db['add_rsvp'].assert_not_called()
+        self.send_email.assert_not_called()
+
     def test_new_event_and_change_emails(self):
         people = [dict(user_id=2, name='A', email='a@example.com', phone='', notify_sms=False),
                   dict(user_id=3, name='B', email='b@example.com', phone='', notify_sms=False)]
@@ -150,7 +159,7 @@ class NotifyTests(unittest.TestCase):
     def test_reminder_route_needs_token(self):
         self.db['get_reminders_due'].return_value = [dict(
             user_id=1, name='Member', email='member@example.com', phone='', notify_sms=False,
-            event=dict(event_id=1, event_title='Park Cleanup', event_date='2026-12-01',
+            event=dict(event_id=1, event_title='Park Cleanup', event_date='2099-06-01',
                        start_time='09:00', event_locat='Park'))]
         self.assertEqual(self.client.post('/tasks/send-reminders').status_code, 403)
         self.assertEqual(self.client.post('/tasks/send-reminders',
