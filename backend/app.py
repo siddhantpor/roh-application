@@ -1,6 +1,6 @@
 """The shared Flask app: setup, event pages, and membership review."""
-import datetime
 import os
+import datetime
 from pathlib import Path
 
 import click
@@ -15,6 +15,7 @@ import databasepostgresql as database
 import places
 import posters
 import utils
+from pdf_gen import _build_hours_pdf
 
 backend_dir = Path(__file__).resolve().parent
 dotenv.load_dotenv(backend_dir.parent / '.env')
@@ -185,7 +186,7 @@ def save_event(event_id=None):
     if event is not None and _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
         return _past_event_redirect(event_id)
     form = {key: flask.request.form.get(key, '').strip() for key in
-            ('date', 'start_time', 'end_time', 'title', 'description', 'location')}
+            ('date', 'start_time', 'end_time', 'title', 'description', 'location', 'cert_description')}
     url = event['graphic_link'] if event else None
     public_id = event['graphic_public_id'] if event else None
     uploaded_id = None
@@ -210,13 +211,12 @@ def save_event(event_id=None):
     try:
         if event is None:
             event_id = database.add_event(form['date'], form['start_time'], form['end_time'],
-                form['title'], form['description'], form['location'], url, public_id,
+                form['title'], form['description'], form['cert_description'], form['location'], url, public_id,
                 event_lat=lat, event_lng=lng)
-            # New events get their check-in/check-out codes right away.
             database.set_event_codes(event_id, *checkin.generate_code_pair())
         else:
             database.update_event(event_id, form['date'], form['start_time'], form['end_time'],
-                form['title'], form['description'], form['location'], url, public_id,
+                form['title'], form['description'], form['cert_description'], form['location'], url, public_id,
                 event_lat=lat, event_lng=lng)
     except Exception:
         if uploaded_id:
@@ -239,7 +239,6 @@ def _past_event_redirect(event_id):
 
 
 def _parse_pin(lat, lng):
-    """The exact-spot pin: both numbers or neither. Bad input is a 400."""
     lat, lng = (lat or '').strip(), (lng or '').strip()
     if not lat and not lng:
         return None, None
@@ -348,7 +347,6 @@ def member_events():
         event['rsvp'] = rsvps.get(event['event_id'])
         event['checkin'] = checkin.card_state(user_id, event['event_id'])
         (upcoming_events if event['rsvp'] is True else other_events).append(event)
-    # An error from a check-in/out form is shown only on that event's card.
     msg = flask.request.args.get('msg', '')
     msg_event_id = flask.request.args.get('msg_event_id', type=int)
     return flask.render_template('event-management/member/events.html',
@@ -396,6 +394,30 @@ def member_hours():
                                  hours=total_hours,
                                  events=total_events,
                                  member_attendance=attendance)
+
+@app.route('/member/hours/pdf')
+def member_hours_pdf():
+    auth.authenticate_member()
+
+    user = auth.get_user()
+    start_date = flask.request.args.get('start_date') or '1900-01-01'
+    end_date = flask.request.args.get('end_date') or datetime.date.today()
+
+    attendance = database.get_hours(
+        user['user_id'], start_date, end_date
+    )
+
+    pdf_buffer = _build_hours_pdf(
+        member_name=user['display_name'],
+        attendance=attendance
+    )
+
+    return flask.send_file(
+        pdf_buffer,
+        mimetype='application/pdf',
+        as_attachment=False,
+        download_name='community-service-hours.pdf',
+    )
 
 @app.after_request
 def prevent_page_caching(response):

@@ -208,6 +208,19 @@ input, textarea {
   background: var(--yellow);
 }
 
+.button-center {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+  height: 48px;
+  border-radius: 20px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
 .button-red {
   background: var(--light-red);
 }

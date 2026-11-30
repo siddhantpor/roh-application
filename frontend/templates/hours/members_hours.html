@@ -32,9 +32,16 @@
         </form>
     </div>
 
+    <a id="download-pdf"
+      class="button button-yellow button-center"
+      href="/member/hours/pdf">
+      Download Certificate
+    </a>
+
     <script>
         const startDate = document.querySelector('#start_date');
         const endDate = document.querySelector('#end_date');
+        const downloadLink = document.querySelector('#download-pdf');
 
         async function updateHours() {
           if (startDate.value && endDate.value && startDate.value > endDate.value) return;
@@ -63,8 +70,25 @@
             </div>
           `).join('')
         }
-        startDate.addEventListener('change', updateHours);
-        endDate.addEventListener('change', updateHours);
+       function updateForDateChange() {
+          updateHours();
+          updateDownloadLink();
+        }
+
+        startDate.addEventListener('change', updateForDateChange);
+        endDate.addEventListener('change', updateForDateChange);
+
+
+        function updateDownloadLink() {
+          const params = new URLSearchParams();
+
+          if (startDate.value) params.set('start_date', startDate.value);
+          if (endDate.value) params.set('end_date', endDate.value);
+
+          downloadLink.href = `/member/hours/pdf?${params}`;
+        }
+
+         updateDownloadLink();
     </script>
 
     <div class="header-bold">

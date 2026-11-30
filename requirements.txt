@@ -29,3 +29,4 @@ Authlib==1.9.1
 requests==2.34.2
 cloudinary==1.47.0
 Pillow==12.3.0
+reportlab
