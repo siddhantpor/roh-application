@@ -135,6 +135,14 @@ class NotifyTests(unittest.TestCase):
         self.post('/member/events/1/rsvp', rsvp='no')
         self.assertEqual(self.send_email.call_count, 1)
 
+    def test_admin_events_page_loads(self):
+        # regression: the now variable got lost in a merge once
+        self.sign_in(is_admin=True)
+        self.db['get_pending_hours_event_ids'] = None
+        with patch.object(database, 'get_pending_hours_event_ids', return_value=set()):
+            for tab in ('upcoming', 'past', 'pending'):
+                self.assertEqual(self.client.get('/admin/events?tab=' + tab).status_code, 200)
+
     def test_no_rsvp_to_past_events(self):
         self.sign_in()
         self.event['event_date'] = '2020-01-01'

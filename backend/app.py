@@ -79,6 +79,7 @@ def events():
     if tab not in ('upcoming', 'past', 'pending'):
         tab = 'upcoming'
 
+    now = datetime.datetime.now(checkin.LOCAL_TIMEZONE)
     upcoming_events = []
     past_events = []
     for event in database.get_events():
