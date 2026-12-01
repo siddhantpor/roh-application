@@ -88,6 +88,7 @@ def _build_hours_pdf(member_name, attendance):
         "TableCell",
         parent=styles["BodyText"],
         fontName="Helvetica",
+        alignment=TA_CENTER,
         fontSize=8.5,
         leading=11,
     )
@@ -141,7 +142,7 @@ def _build_hours_pdf(member_name, attendance):
     table.setStyle(TableStyle([
         ("GRID", (0, 0), (-1, -1), 0.8, colors.HexColor("#555555")),
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F4F4F4")),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("ALIGN", (0, 0), (0, -1), "CENTER"),
         ("ALIGN", (3, 0), (3, -1), "CENTER"),
         ("LEFTPADDING", (0, 0), (-1, -1), 6),
@@ -159,10 +160,37 @@ def _build_hours_pdf(member_name, attendance):
         body_style,
     ))
 
+
+    story.append(Spacer(1, 0.2 * inch))
+    story.append(Paragraph(
+        "Feel free to reach out to us with any questions or concerns at "
+        "908-244-9000 and/or contact@raysofhopeinc.org.",
+        body_style,
+    ))
+
+    story.append(Spacer(1, 0.2 * inch))
+    story.append(Paragraph("Warmest regards,", body_style))
+    story.append(Spacer(1, 0.15 * inch))
+    signature = Image(
+        "frontend/static/images/director_signature.png",
+        width=1.6 * inch,
+        height=0.45 * inch,
+    )
+    signature_cell = Table([[signature]], colWidths=[1.6 * inch])
+    signature_cell.hAlign = "LEFT"
+    signature_cell.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), -8),  # points; try a more negative value
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    story.append(signature_cell)
+
+    story.append(Paragraph("Lisa Hall<br/>Rays of Hope Director", body_style))
+
     def draw_header(canvas, doc):
             canvas.saveState()
 
-            # banner
             banner_y = letter[1] - 1.12 * inch
             canvas.setFillColor(colors.HexColor("#F2B544"))
             canvas.rect(
@@ -174,7 +202,7 @@ def _build_hours_pdf(member_name, attendance):
                 stroke=0,
             )
 
-            canvas.setFillColor(colors.HexColor("#5D481E"))
+            canvas.setFillColor(colors.HexColor("#5F4613"))
             canvas.setFont("Helvetica-Bold", 22)
             canvas.drawCentredString(page_width / 2, letter[1] - 0.38 * inch, "Rays of Hope")
 

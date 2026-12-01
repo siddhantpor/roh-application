@@ -179,6 +179,11 @@ input, textarea {
   border-radius: 20px;
   font-size: 20px;
   font-weight: 700;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  justify-content: center;
+
 }
 
 .button-green {
@@ -197,6 +202,7 @@ input, textarea {
   align-items: center;
   justify-content: center;
   flex-direction: column;
+  border-radius: 12px;
   background: var(--green);
 }
 
@@ -219,6 +225,7 @@ input, textarea {
   border-radius: 20px;
   font-size: 20px;
   font-weight: 700;
+  margin: 16px auto;
 }
 
 .button-red {

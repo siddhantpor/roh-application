@@ -32,6 +32,12 @@
         </form>
     </div>
 
+    <div>
+      <p id="date-error" class="text-center text-red" role="alert" hidden>
+        End date must be on or after the start date.
+      </p>
+    </div>
+
     <a id="download-pdf"
       class="button button-yellow button-center"
       href="/member/hours/pdf">
@@ -42,9 +48,16 @@
         const startDate = document.querySelector('#start_date');
         const endDate = document.querySelector('#end_date');
         const downloadLink = document.querySelector('#download-pdf');
+        const dateError = document.querySelector('#date-error');
 
         async function updateHours() {
-          if (startDate.value && endDate.value && startDate.value > endDate.value) return;
+          const invalidRange =
+            startDate.value &&
+            endDate.value &&
+            endDate.value < startDate.value;
+
+          dateError.hidden = !invalidRange;
+          if (invalidRange) return;
 
           const params = new URLSearchParams({
             start_date: startDate.value,

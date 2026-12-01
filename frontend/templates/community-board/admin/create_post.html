@@ -11,6 +11,7 @@
       <div class="header-row">
         <h1 class="header-bold page-title">{{ 'Edit Post' if post else 'Create Post' }}</h1>
       </div>
+      <br>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="create-event-card">
@@ -45,7 +46,7 @@
           <div id="image-previews" class="post-image-previews"></div>
           <p class="subtext">JPEG, PNG, or WebP. Up to 5 MB per image; keep the total upload under 6 MB.</p>
         </div>
-        <p class="text-gray">Include post text, images, or both. A title is required.</p>
+        <p class="text-gray subtext">Include post text, images, or both. A title is required.</p>
         <button type="submit" class="button create-event-button button-yellow">{{ 'Save Changes' if post else 'Publish Post' }}</button>
       </form>
     </main>

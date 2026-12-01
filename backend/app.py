@@ -342,15 +342,23 @@ def member_events():
     auth.authenticate_member()
     user_id = auth.get_user()['user_id']
     rsvps = database.get_rsvps_for_user(user_id)
-    upcoming_events, other_events = [], []
-    for event in database.get_events():
+
+    registered_events, other_events = [], []
+    for event in database.get_events(start_date=datetime.date.today()):
         event['rsvp'] = rsvps.get(event['event_id'])
         event['checkin'] = checkin.card_state(user_id, event['event_id'])
-        (upcoming_events if event['rsvp'] is True else other_events).append(event)
+        (registered_events if event['rsvp'] is True else other_events).append(event)
+
+    tab = flask.request.args.get('tab', 'registered')
+    if tab not in ('registered', 'other'):
+        tab = 'registered'
+
+    events = registered_events if tab == 'registered' else other_events
+    
     msg = flask.request.args.get('msg', '')
     msg_event_id = flask.request.args.get('msg_event_id', type=int)
     return flask.render_template('event-management/member/events.html',
-                                 upcoming_events=upcoming_events, other_events=other_events,
+                                 events=events, tab=tab,
                                  msg=msg, msg_event_id=msg_event_id)
 
 
@@ -421,7 +429,6 @@ def member_hours_pdf():
 
 @app.after_request
 def prevent_page_caching(response):
-    # Do not cache account pages on shared computers after logout.
     if flask.request.endpoint != 'static':
         response.headers['Cache-Control'] = 'no-store'
     return response
