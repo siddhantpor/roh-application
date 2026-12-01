@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notification Settings · Rays of Hope</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% include 'header.html' %}
+  <main class="content">
+    <div class="header-row">
+      <h1>Notification Settings</h1>
+    </div>
+
+    <h2>GroupMe</h2>
+    <p>New events and day-before reminders can be posted to the volunteer GroupMe by a bot.
+      To set it up: go to <a href="https://dev.groupme.com/bots" target="_blank" rel="noopener">dev.groupme.com/bots</a>,
+      sign in with the GroupMe account that's in the group, click Create Bot, pick the group, and paste the Bot ID here.
+      If you ever make a new group, make a new bot for it and paste the new id.</p>
+
+    <form method="post" class="create-event-card">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        <strong>Bot ID</strong>
+        <input type="text" name="bot_id" value="{{ bot_id }}" placeholder="leave blank to turn GroupMe posts off" autocomplete="off" maxlength="80">
+      </label>
+      <div>
+        <button type="submit" name="action" value="save" class="button button-shadow button-green">Save</button>
+        {% if bot_id %}
+        <button type="submit" name="action" value="test" class="button button-shadow">Send a test post</button>
+        {% endif %}
+      </div>
+    </form>
+    {% if bot_id and not has_token %}
+    <p class="text-gray">Posters will be included as links. To attach them as pictures, an access token from the same
+      GroupMe account has to be added to the server settings (GROUPME_ACCESS_TOKEN).</p>
+    {% endif %}
+
+    <h2>Email</h2>
+    <p>Each volunteer and admin picks which emails they get on their own My Profile page.
+      Admins also get a summary every Monday morning.</p>
+  </main>
+  {% include 'footer.html' %}
+</body>
+</html>

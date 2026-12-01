@@ -26,6 +26,7 @@ BOT_ID_SETTING = 'groupme_bot_id'
 def init(app):
     app.config['GROUPME_BOT_ID'] = app.config.get('GROUPME_BOT_ID', '')
     app.config['GROUPME_ACCESS_TOKEN'] = app.config.get('GROUPME_ACCESS_TOKEN', '')
+    register_routes(app)
 
 #-----------------------------------------------------------------------
 
@@ -130,3 +131,40 @@ def send_due_reminders():
         if remind_event(event_id):
             count += 1
     return count
+
+#-----------------------------------------------------------------------
+# Admin settings page
+#-----------------------------------------------------------------------
+
+def register_routes(app):
+    app.add_url_rule('/admin/notifications', view_func=settings_page)
+    app.add_url_rule('/admin/notifications', view_func=handle_settings, methods=['POST'],
+                     endpoint='handle_notification_settings')
+
+
+def settings_page():
+    import auth
+    auth.authenticate_admin()
+    return flask.render_template('event-management/admin/notification_settings.html',
+                                 bot_id=bot_id(), has_token=bool(flask.current_app.config['GROUPME_ACCESS_TOKEN']))
+
+
+def handle_settings():
+    import auth
+    auth.authenticate_admin()
+    action = flask.request.form.get('action')
+    if action == 'save':
+        new_id = flask.request.form.get('bot_id', '').strip()
+        if new_id and not new_id.isalnum():
+            flask.flash('That bot id does not look right. It should be letters and numbers only.')
+            return flask.redirect(flask.url_for('settings_page'))
+        database.set_setting(BOT_ID_SETTING, new_id)
+        flask.flash('GroupMe settings saved.' if new_id else 'GroupMe posting turned off.')
+    elif action == 'test':
+        if post('Test post from the Rays of Hope site. If you can see this, GroupMe is hooked up.'):
+            flask.flash('Test post sent, check the GroupMe.')
+        else:
+            flask.flash('GroupMe did not accept the post. Check the bot id.')
+    else:
+        flask.abort(400)
+    return flask.redirect(flask.url_for('settings_page'))
