@@ -261,7 +261,9 @@ def handle_send_reminders():
     given = flask.request.headers.get('X-Tasks-Token', '')
     if not token or given != token:
         flask.abort(403)
-    return {'sent': send_due_reminders(), 'digest': send_admin_digest_if_due()}
+    import groupme
+    return {'sent': send_due_reminders(), 'digest': send_admin_digest_if_due(),
+            'groupme': groupme.send_due_reminders()}
 
 
 def _lazy_reminder_check():
@@ -275,6 +277,8 @@ def _lazy_reminder_check():
     try:
         send_due_reminders()
         send_admin_digest_if_due()
+        import groupme
+        groupme.send_due_reminders()
     except Exception as ex:
         # never let this take down a normal page
         flask.current_app.logger.warning('reminder check failed: %s', ex)

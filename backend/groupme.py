@@ -117,3 +117,16 @@ def announce_event(event_id):
 def remind_event(event_id):
     # the day before
     return _send_event_post(event_id, 'remind', 'Reminder, this is tomorrow:', with_poster=False)
+
+
+def send_due_reminders():
+    # events starting in the next 24 hours that still want a reminder post.
+    # called from the same hourly task as the email reminders. returns count.
+    import notify
+    now = datetime.datetime.now(notify.LOCAL_TIMEZONE).replace(tzinfo=None)
+    until = now + datetime.timedelta(hours=notify.REMINDER_HOURS)
+    count = 0
+    for event_id in database.get_events_to_post('remind', now, until):
+        if remind_event(event_id):
+            count += 1
+    return count
