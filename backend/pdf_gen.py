@@ -36,6 +36,9 @@ ORGANIZATION_STATEMENT = (
     "public speaking, public service and organizational development."
 )
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SIGNATURE_PATH = PROJECT_ROOT / "frontend" / "static" / "images" / "director_signature.png"
+
 
 def _build_hours_pdf(member_name, attendance):
     issue_date = date.today()
@@ -172,7 +175,7 @@ def _build_hours_pdf(member_name, attendance):
     story.append(Paragraph("Warmest regards,", body_style))
     story.append(Spacer(1, 0.15 * inch))
     signature = Image(
-        "frontend/static/images/director_signature.png",
+        str(PROJECT_ROOT/"frontend"/"static"/"images"/"director_signature.png"),
         width=1.6 * inch,
         height=0.45 * inch,
     )
@@ -211,7 +214,7 @@ def _build_hours_pdf(member_name, attendance):
             canvas.drawCentredString(page_width / 2, banner_y + 0.23 * inch, "contact@raysofhopeinc.org")
             canvas.drawRightString(page_width - margin - 0.70 * inch, banner_y + 0.23 * inch, "(908) 244-9000")
 
-            logo_path = Path("frontend/static/images/logo.png")
+            logo_path = Path(str(PROJECT_ROOT/"frontend"/"static"/"images"/"logo.png"))
             if logo_path.exists():
                 logo = Image(str(logo_path), width=0.95 * inch, height=0.95 * inch)
                 logo.drawOn(canvas, margin - 0.30 * inch, banner_y - 0.1 * inch)
