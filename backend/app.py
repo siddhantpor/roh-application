@@ -163,9 +163,10 @@ def admin_member_hours(user_id):
 @app.route('/admin/events/create')
 def admin_create_event():
     auth.authenticate_admin()
-    values = {'groupme_announce': True, 'groupme_remind': True}
+    ready = groupme.is_configured()
+    values = {'groupme_announce': ready, 'groupme_remind': ready}
     return flask.render_template('event-management/admin/create_event.html', event=None,
-                                 values=values, errors={})
+                                 values=values, errors={}, groupme_ready=ready)
 
 
 @app.route('/admin/events/<int:event_id>/edit')
@@ -182,7 +183,7 @@ def admin_edit_event(event_id):
               'lat': event.get('event_lat'), 'lng': event.get('event_lng')}
     values.update(database.get_event_groupme_flags(event_id) or {})
     return flask.render_template('event-management/admin/create_event.html', event=event,
-                                 values=values, errors={})
+                                 values=values, errors={}, groupme_ready=groupme.is_configured())
 
 
 @app.route('/admin/places/search')
@@ -212,7 +213,8 @@ def save_event(event_id=None):
         values = dict(form, lat=flask.request.form.get('lat', ''),
                       lng=flask.request.form.get('lng', ''), **groupme_flags)
         return flask.render_template('event-management/admin/create_event.html',
-                                     event=event, values=values, errors=errors), 400
+                                     event=event, values=values, errors=errors,
+                                     groupme_ready=groupme.is_configured()), 400
     lat, lng = _parse_pin(flask.request.form.get('lat'), flask.request.form.get('lng'))
     flyer = flask.request.files.get('flyer')
     remove = flask.request.form.get('remove_poster') == 'yes'

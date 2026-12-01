@@ -60,11 +60,15 @@
         <input type="file" name="flyer" accept="image/jpeg,image/png,image/webp">
         <span>JPEG, PNG, or WebP, up to 5 MB and 25 megapixels.</span>
       </label>
-      <div class="create-event-card">
+      <div class="create-event-card {% if not groupme_ready %}text-gray{% endif %}">
         <strong>GroupMe</strong>
-        <label><input type="checkbox" name="groupme_announce" {% if values.get('groupme_announce') %}checked{% endif %}>
+        {% if not groupme_ready %}
+        <span>Not set up yet. An admin can connect the GroupMe on the
+          <a href="{{ url_for('settings_page') }}">notification settings</a> page.</span><br>
+        {% endif %}
+        <label><input type="checkbox" name="groupme_announce" {% if values.get('groupme_announce') %}checked{% endif %} {% if not groupme_ready %}disabled{% endif %}>
           {{ 'Post this event to the GroupMe (already posted events are not reposted)' if event else 'Post this event to the GroupMe when created' }}</label><br>
-        <label><input type="checkbox" name="groupme_remind" {% if values.get('groupme_remind') %}checked{% endif %}>
+        <label><input type="checkbox" name="groupme_remind" {% if values.get('groupme_remind') %}checked{% endif %} {% if not groupme_ready %}disabled{% endif %}>
           Post a reminder to the GroupMe the day before</label>
       </div>
       <button type="submit" class="button create-event-button button-yellow">{{ 'Save Changes' if event else 'Create Event' }}</button>

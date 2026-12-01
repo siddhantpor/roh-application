@@ -134,6 +134,16 @@ class GroupmeTests(unittest.TestCase):
         self.client.post('/admin/notifications', data={'csrf_token': token, 'action': 'save', 'bot_id': 'not valid!'})
         self.db['set_setting'].assert_not_called()
 
+    def test_event_form_greys_out_groupme_when_not_set_up(self):
+        self.db['get_setting'].return_value = None
+        page = self.client.get('/admin/events/create').data.decode()
+        self.assertIn('name="groupme_announce"  disabled', page)
+        self.assertIn('Not set up yet', page)
+        self.db['get_setting'].return_value = 'bot123'
+        page = self.client.get('/admin/events/create').data.decode()
+        self.assertIn('name="groupme_announce" checked', page)
+        self.assertNotIn('name="groupme_announce" checked disabled', page)
+
     def test_settings_page_admin_only(self):
         self.db['get_account'].return_value['is_admin'] = False
         self.assertNotEqual(self.client.get('/admin/notifications').status_code, 200)

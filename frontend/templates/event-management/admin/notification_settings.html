@@ -14,9 +14,16 @@
 
     <h2>GroupMe</h2>
     <p>New events and day-before reminders can be posted to the volunteer GroupMe by a bot.
-      To set it up: go to <a href="https://dev.groupme.com/bots" target="_blank" rel="noopener">dev.groupme.com/bots</a>,
-      sign in with the GroupMe account that's in the group, click Create Bot, pick the group, and paste the Bot ID here.
-      If you ever make a new group, make a new bot for it and paste the new id.</p>
+      {% if bot_id %}Connected. To switch to a different group, follow the steps again for that group.
+      {% else %}Not connected yet. The GroupMe boxes on the event page stay off until this is set up.{% endif %}</p>
+    <ol>
+      <li>Go to <a href="https://dev.groupme.com/bots" target="_blank" rel="noopener">dev.groupme.com/bots</a> and sign in
+        with the GroupMe account that is in the volunteer group (the bot belongs to that account).</li>
+      <li>Click <strong>Create Bot</strong>, pick the group, give it a name like "Rays of Hope site", and save.</li>
+      <li>Copy the <strong>Bot ID</strong> it shows and paste it below, then Save and send a test post.</li>
+    </ol>
+    <p>A bot only posts to one group. If you make a new group later, repeat the steps for it and paste the new id.
+      To turn posting off, clear the box and Save.</p>
 
     <form method="post" class="create-event-card">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
