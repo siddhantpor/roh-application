@@ -1104,3 +1104,80 @@ def get_admin_digest(since_utc, until_utc, since_date, until_date):
         "upcoming": [{"event_title": r[0], "event_date": _date_text(r[1]),
                       "start_time": _time_text(r[2]), "attending": r[3]} for r in upcoming],
     }
+
+
+# -----------------------------------------------------------------------
+# GroupMe posts and admin settings
+# -----------------------------------------------------------------------
+
+def get_setting(key):
+    with _get_pool().connection() as connection:
+        row = connection.execute("SELECT value FROM settings WHERE key = %s", [key]).fetchone()
+    return None if row is None else row[0]
+
+
+def set_setting(key, value):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO settings (key, value) VALUES (%s, %s)
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+        """,
+            [key, value],
+        )
+
+
+def get_event_groupme_flags(event_id):
+    with _get_pool().connection() as connection:
+        row = connection.execute(
+            "SELECT groupme_announce, groupme_remind FROM events WHERE event_id = %s", [event_id]
+        ).fetchone()
+    if row is None:
+        return None
+    return {"groupme_announce": bool(row[0]), "groupme_remind": bool(row[1])}
+
+
+def set_event_groupme_flags(event_id, announce, remind):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            "UPDATE events SET groupme_announce = %s, groupme_remind = %s WHERE event_id = %s",
+            [bool(announce), bool(remind), event_id],
+        )
+
+
+def get_events_to_post(kind, start, end):
+    # events starting between start and end (local naive datetimes) that
+    # have the switch on and haven't had this kind of post yet
+    flag = {"announce": "groupme_announce", "remind": "groupme_remind"}[kind]
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            f"""
+            SELECT event_id FROM events e
+            WHERE {flag} = TRUE
+              AND (e.event_date + e.event_starttime) BETWEEN %s AND %s
+              AND NOT EXISTS (SELECT 1 FROM event_posts p
+                              WHERE p.event_id = e.event_id AND p.kind = %s)
+            ORDER BY e.event_date, e.event_starttime
+        """,
+            [start, end, kind],
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def add_event_post(event_id, kind, time):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO event_posts (event_id, kind, sent_at) VALUES (%s, %s, %s)
+            ON CONFLICT DO NOTHING
+        """,
+            [event_id, kind, time],
+        )
+
+
+def event_post_sent(event_id, kind):
+    with _get_pool().connection() as connection:
+        row = connection.execute(
+            "SELECT 1 FROM event_posts WHERE event_id = %s AND kind = %s", [event_id, kind]
+        ).fetchone()
+    return row is not None
