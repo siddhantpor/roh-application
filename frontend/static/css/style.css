@@ -682,3 +682,11 @@ body.modal-open { overflow: hidden; }
 .pin-search { position: relative; margin-bottom: 8px; }
 .pin-search input { width: 100%; box-sizing: border-box; }
 .pin-map { isolation: isolate; }
+
+/* my profile: sections with a rule between them, like the members table */
+.profile-section { padding: 18px 0; border-top: 1px solid rgb(0 0 0 / 0.1); }
+.profile-section:first-of-type { border-top: 0; padding-top: 6px; }
+.profile-section h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.check-list { display: grid; gap: 6px; margin: 4px 0 14px; }
+.check-list label { display: flex; align-items: center; gap: 8px; line-height: 1.4; }
+.check-list input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; }
