@@ -12,9 +12,7 @@ SMS is a stub for now, see send_sms.
 """
 import datetime
 import email.message
-import hmac
 import smtplib
-import threading
 import zoneinfo
 
 import flask
@@ -33,7 +31,6 @@ DIGEST_HOUR = 8
 # how often the lazy check in before_request is allowed to actually run
 LAZY_CHECK_SECONDS = 30 * 60
 _last_lazy_check = 0.0
-_lazy_lock = threading.Lock()
 
 
 def init(app):
@@ -147,18 +144,11 @@ def send_sms(to, body):
     return False
 
 
-def _never_raise(func):
-    # notifications are a side effect of saving something. if they blow up
+def _problem(what, ex):
+    # notifications are a side effect of saving something. if one blows up
     # (db column missing, mail server down) the save still happened and the
-    # user should see the normal page, not a 500
-    def wrapper(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except Exception as ex:
-            flask.current_app.logger.warning('%s failed: %s', func.__name__, ex)
-            return None
-    wrapper.__name__ = func.__name__
-    return wrapper
+    # user should see the normal page, not a 500. so we just log it.
+    flask.current_app.logger.warning('%s failed: %s', what, ex)
 
 
 def _send(person, subject, body, sms_body=None):
@@ -184,54 +174,62 @@ def _events_link():
 
 #-----------------------------------------------------------------------
 
-@_never_raise
 def account_approved(user_id):
-    # always sent, there's no checkbox for this one. only happens once since
-    # the admin page only lets you approve a pending account
-    account = database.get_account(user_id)
-    if account is None or not account['email']:
-        return
-    name = account['display_name'] or 'there'
-    body = ('Hi ' + name + ',\n\n'
-            'Your Rays of Hope volunteer account has been approved. You can now '
-            'RSVP to events and check in to log your hours.\n\n' + _events_link() + '\n')
-    send_email(account['email'], 'Your Rays of Hope account is approved', body)
+    try:
+        # always sent, there's no checkbox for this one. only happens once since
+        # the admin page only lets you approve a pending account
+        account = database.get_account(user_id)
+        if account is None or not account['email']:
+            return
+        name = account['display_name'] or 'there'
+        body = ('Hi ' + name + ',\n\n'
+                'Your Rays of Hope volunteer account has been approved. You can now '
+                'RSVP to events and check in to log your hours.\n\n' + _events_link() + '\n')
+        send_email(account['email'], 'Your Rays of Hope account is approved', body)
+    except Exception as ex:
+        _problem('account_approved', ex)
 
 
-@_never_raise
 def new_event(event_id):
-    event = database.get_event(event_id)
-    if event is None:
-        return
-    body = ('A new volunteer event was just posted:\n\n' + _event_lines(event) +
-            '\n\nRSVP here: ' + _events_link() + '\n')
-    for person in database.get_members_to_notify('notify_new_event'):
-        send_email(person['email'], 'New event: ' + event['event_title'], body)
+    try:
+        event = database.get_event(event_id)
+        if event is None:
+            return
+        body = ('A new volunteer event was just posted:\n\n' + _event_lines(event) +
+                '\n\nRSVP here: ' + _events_link() + '\n')
+        for person in database.get_members_to_notify('notify_new_event'):
+            send_email(person['email'], 'New event: ' + event['event_title'], body)
+    except Exception as ex:
+        _problem('new_event', ex)
 
 
-@_never_raise
 def event_changed(event_id):
-    # only people who said yes to this event
-    event = database.get_event(event_id)
-    if event is None:
-        return
-    body = ('An event you RSVP\'d to was updated. Here are the current details:\n\n' +
-            _event_lines(event) + '\n\n' + _events_link() + '\n')
-    for person in database.get_rsvped_to_notify(event_id, 'notify_changes'):
-        send_email(person['email'], 'Updated: ' + event['event_title'], body)
+    try:
+        # only people who said yes to this event
+        event = database.get_event(event_id)
+        if event is None:
+            return
+        body = ('An event you RSVP\'d to was updated. Here are the current details:\n\n' +
+                _event_lines(event) + '\n\n' + _events_link() + '\n')
+        for person in database.get_rsvped_to_notify(event_id, 'notify_changes'):
+            send_email(person['email'], 'Updated: ' + event['event_title'], body)
+    except Exception as ex:
+        _problem('event_changed', ex)
 
 
-@_never_raise
 def rsvp_confirmed(user_id, event_id):
-    prefs = database.get_notify_prefs(user_id)
-    account = database.get_account(user_id)
-    event = database.get_event(event_id)
-    if not prefs or not prefs['notify_rsvp'] or account is None or event is None:
-        return
-    body = ('Thanks for signing up! You RSVP\'d yes to:\n\n' + _event_lines(event) +
-            '\n\nWhen you get there, ask the coordinator for the check-in code and '
-            'enter it on the events page to log your hours.\n' + _events_link() + '\n')
-    send_email(account['email'], 'You\'re signed up for ' + event['event_title'], body)
+    try:
+        prefs = database.get_notify_prefs(user_id)
+        account = database.get_account(user_id)
+        event = database.get_event(event_id)
+        if not prefs or not prefs['notify_rsvp'] or account is None or event is None:
+            return
+        body = ('Thanks for signing up! You RSVP\'d yes to:\n\n' + _event_lines(event) +
+                '\n\nWhen you get there, ask the coordinator for the check-in code and '
+                'enter it on the events page to log your hours.\n' + _events_link() + '\n')
+        send_email(account['email'], 'You\'re signed up for ' + event['event_title'], body)
+    except Exception as ex:
+        _problem('rsvp_confirmed', ex)
 
 
 #-----------------------------------------------------------------------
@@ -261,7 +259,7 @@ def send_due_reminders():
 def handle_send_reminders():
     token = flask.current_app.config['TASKS_TOKEN']
     given = flask.request.headers.get('X-Tasks-Token', '')
-    if not token or not hmac.compare_digest(token, given):
+    if not token or given != token:
         flask.abort(403)
     return {'sent': send_due_reminders(), 'digest': send_admin_digest_if_due()}
 
@@ -271,10 +269,9 @@ def _lazy_reminder_check():
     if flask.request.path.startswith('/static') or flask.request.path.startswith('/tasks'):
         return
     now = datetime.datetime.now().timestamp()
-    with _lazy_lock:
-        if now - _last_lazy_check < LAZY_CHECK_SECONDS:
-            return
-        _last_lazy_check = now
+    if now - _last_lazy_check < LAZY_CHECK_SECONDS:
+        return
+    _last_lazy_check = now
     try:
         send_due_reminders()
         send_admin_digest_if_due()
@@ -290,31 +287,35 @@ def _members_link():
     return flask.url_for('members', _external=True)
 
 
-@_never_raise
 def new_pending_account(user_id):
-    # a volunteer finished signing up and is waiting on the members page
-    account = database.get_account(user_id)
-    if account is None or not account['pending']:
-        return
-    body = (account['display_name'] + ' (' + (account['email'] or 'no email') + ') just '
-            'signed up and is waiting for approval.\n\nReview here: ' + _members_link() + '\n')
-    for admin in database.get_admins_to_notify('notify_admin_signup'):
-        send_email(admin['email'], 'New volunteer waiting for approval: ' + account['display_name'],
-                   body)
+    try:
+        # a volunteer finished signing up and is waiting on the members page
+        account = database.get_account(user_id)
+        if account is None or not account['pending']:
+            return
+        body = (account['display_name'] + ' (' + (account['email'] or 'no email') + ') just '
+                'signed up and is waiting for approval.\n\nReview here: ' + _members_link() + '\n')
+        for admin in database.get_admins_to_notify('notify_admin_signup'):
+            send_email(admin['email'], 'New volunteer waiting for approval: ' + account['display_name'],
+                       body)
+    except Exception as ex:
+        _problem('new_pending_account', ex)
 
 
-@_never_raise
 def hours_need_review(user_id, event_id):
-    # someone just checked out. off by default for admins, it's a lot of mail
-    account = database.get_account(user_id)
-    event = database.get_event(event_id)
-    if account is None or event is None:
-        return
-    body = (account['display_name'] + ' checked out of ' + event['event_title'] + ' (' +
-            _when(event) + ') and their hours are waiting for review.\n\n' +
-            flask.url_for('admin_volunteer_hours', _external=True) + '\n')
-    for admin in database.get_admins_to_notify('notify_admin_hours'):
-        send_email(admin['email'], 'Hours to review: ' + account['display_name'], body)
+    try:
+        # someone just checked out. off by default for admins, it's a lot of mail
+        account = database.get_account(user_id)
+        event = database.get_event(event_id)
+        if account is None or event is None:
+            return
+        body = (account['display_name'] + ' checked out of ' + event['event_title'] + ' (' +
+                _when(event) + ') and their hours are waiting for review.\n\n' +
+                flask.url_for('admin_volunteer_hours', _external=True) + '\n')
+        for admin in database.get_admins_to_notify('notify_admin_hours'):
+            send_email(admin['email'], 'Hours to review: ' + account['display_name'], body)
+    except Exception as ex:
+        _problem('hours_need_review', ex)
 
 
 #-----------------------------------------------------------------------
@@ -322,11 +323,11 @@ def hours_need_review(user_id, event_id):
 #-----------------------------------------------------------------------
 
 def _last_digest_due(now):
-    # most recent monday 8am that is not in the future
+    # most recent monday 8am that is not in the future. walk back a day at
+    # a time until we land on one.
     due = now.replace(hour=DIGEST_HOUR, minute=0, second=0, microsecond=0)
-    due -= datetime.timedelta(days=(now.weekday() - DIGEST_WEEKDAY) % 7)
-    if due > now:
-        due -= datetime.timedelta(days=7)
+    while due.weekday() != DIGEST_WEEKDAY or due > now:
+        due -= datetime.timedelta(days=1)
     return due
 
 
