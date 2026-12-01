@@ -860,3 +860,247 @@ def toggle_reaction(post_id, user_id, reaction):
             """,
                 [post_id, user_id, reaction],
             )
+
+
+# -----------------------------------------------------------------------
+# Notifications
+# -----------------------------------------------------------------------
+
+NOTIFY_FLAGS = ("notify_new_event", "notify_rsvp", "notify_changes",
+                "notify_reminder", "notify_sms")
+# admin-only ones. the weekly digest is always on for admins, no flag.
+ADMIN_FLAGS = ("notify_admin_signup", "notify_admin_hours")
+
+
+def get_notify_prefs(user_id):
+    with _get_pool().connection() as connection:
+        row = connection.execute(
+            """
+            SELECT phone, notify_new_event, notify_rsvp, notify_changes,
+                   notify_reminder, notify_sms, notify_admin_signup, notify_admin_hours
+            FROM accounts WHERE user_id = %s
+        """,
+            [user_id],
+        ).fetchone()
+    if row is None:
+        return None
+    prefs = {"phone": row[0] or ""}
+    for i, flag in enumerate(NOTIFY_FLAGS + ADMIN_FLAGS):
+        prefs[flag] = bool(row[i + 1])
+    return prefs
+
+
+def set_notify_prefs(user_id, phone, flags):
+    # flags is a dict with the NOTIFY_FLAGS keys, missing ones count as off
+    with _get_pool().connection() as connection:
+        connection.execute(
+            """
+            UPDATE accounts SET phone = %s, notify_new_event = %s, notify_rsvp = %s,
+                   notify_changes = %s, notify_reminder = %s, notify_sms = %s
+            WHERE user_id = %s
+        """,
+            [phone or None] + [bool(flags.get(f)) for f in NOTIFY_FLAGS] + [user_id],
+        )
+
+
+def set_admin_notify_prefs(user_id, flags):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            """
+            UPDATE accounts SET notify_admin_signup = %s, notify_admin_hours = %s
+            WHERE user_id = %s AND is_admin = TRUE
+        """,
+            [bool(flags.get(f)) for f in ADMIN_FLAGS] + [user_id],
+        )
+
+
+def get_admins_to_notify(flag=None):
+    # flag None means every admin with an email (used for the digest)
+    if flag is not None and flag not in ADMIN_FLAGS:
+        raise ValueError(flag)
+    extra = f"AND {flag} = TRUE" if flag else ""
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            f"""
+            SELECT user_id, display_name, email, phone, FALSE
+            FROM accounts
+            WHERE is_admin = TRUE AND email IS NOT NULL {extra}
+        """
+        ).fetchall()
+    return _recipients(rows)
+
+
+def get_task_last_run(name):
+    with _get_pool().connection() as connection:
+        row = connection.execute(
+            "SELECT last_run FROM task_runs WHERE name = %s", [name]
+        ).fetchone()
+    return None if row is None else row[0]
+
+
+def set_task_last_run(name, time):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO task_runs (name, last_run) VALUES (%s, %s)
+            ON CONFLICT (name) DO UPDATE SET last_run = EXCLUDED.last_run
+        """,
+            [name, time],
+        )
+
+
+def get_members_to_notify(flag):
+    # approved volunteers (not admins) who have this flag on
+    if flag not in NOTIFY_FLAGS:
+        raise ValueError(flag)
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            f"""
+            SELECT user_id, display_name, email, phone, notify_sms
+            FROM accounts
+            WHERE approved = TRUE AND COALESCE(is_admin, FALSE) = FALSE
+              AND {flag} = TRUE AND email IS NOT NULL
+        """
+        ).fetchall()
+    return _recipients(rows)
+
+
+def get_rsvped_to_notify(event_id, flag):
+    # people whose latest rsvp for this event is yes, and who have the flag on
+    if flag not in NOTIFY_FLAGS:
+        raise ValueError(flag)
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            f"""
+            SELECT a.user_id, a.display_name, a.email, a.phone, a.notify_sms
+            FROM (SELECT DISTINCT ON (user_id) user_id, accepted FROM rsvps
+                  WHERE event_id = %s ORDER BY user_id, time DESC) latest
+            JOIN accounts a ON a.user_id = latest.user_id
+            WHERE latest.accepted = TRUE AND a.approved = TRUE
+              AND COALESCE(a.is_admin, FALSE) = FALSE AND a.{flag} = TRUE
+        """,
+            [event_id],
+        ).fetchall()
+    return _recipients(rows)
+
+
+def _recipients(rows):
+    return [
+        {
+            "user_id": row[0],
+            "name": row[1] or row[2],
+            "email": row[2],
+            "phone": row[3] or "",
+            "notify_sms": bool(row[4]),
+        }
+        for row in rows
+    ]
+
+
+def get_reminders_due(start, end):
+    # rsvp'd (yes) events that start between start and end (local naive
+    # datetimes) where we haven't sent that person a reminder yet
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT a.user_id, a.display_name, a.email, a.phone, a.notify_sms,
+                   e.event_id, e.event_title, e.event_date, e.event_starttime,
+                   e.event_locat
+            FROM events e
+            JOIN (SELECT DISTINCT ON (user_id, event_id) user_id, event_id, accepted
+                  FROM rsvps ORDER BY user_id, event_id, time DESC) latest
+              ON latest.event_id = e.event_id
+            JOIN accounts a ON a.user_id = latest.user_id
+            WHERE latest.accepted = TRUE AND a.approved = TRUE
+              AND COALESCE(a.is_admin, FALSE) = FALSE AND a.notify_reminder = TRUE
+              AND (e.event_date + e.event_starttime) BETWEEN %s AND %s
+              AND NOT EXISTS (SELECT 1 FROM reminders_sent r
+                              WHERE r.user_id = a.user_id AND r.event_id = e.event_id)
+            ORDER BY e.event_date, e.event_starttime
+        """,
+            [start, end],
+        ).fetchall()
+    due = []
+    for row in rows:
+        person = _recipients([row[:5]])[0]
+        person["event"] = {
+            "event_id": row[5],
+            "event_title": row[6],
+            "event_date": _date_text(row[7]),
+            "start_time": _time_text(row[8]),
+            "event_locat": row[9],
+        }
+        due.append(person)
+    return due
+
+
+def add_reminder_sent(user_id, event_id, time):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO reminders_sent (user_id, event_id, sent_at) VALUES (%s, %s, %s)
+            ON CONFLICT DO NOTHING
+        """,
+            [user_id, event_id, time],
+        )
+
+
+def get_admin_digest(since_utc, until_utc, since_date, until_date):
+    # everything the monday admin email needs, in one trip. timestamps are
+    # utc (attendance/rsvps/posts), dates are local (events)
+    with _get_pool().connection() as connection:
+        pending_accounts = connection.execute("""
+            SELECT display_name, email FROM accounts
+            WHERE pending = TRUE ORDER BY display_name
+        """).fetchall()
+        pending_hours = connection.execute("""
+            SELECT e.event_title, e.event_date, COUNT(DISTINCT c.user_id)
+            FROM attendance c
+            JOIN events e ON e.event_id = c.event_id
+            LEFT JOIN attendance o
+                ON o.user_id = c.user_id AND o.event_id = c.event_id AND o.is_checkin = FALSE
+            WHERE c.is_checkin = TRUE
+              AND (c.approved IS NOT TRUE OR o.approved IS NOT TRUE)
+            GROUP BY e.event_id, e.event_title, e.event_date
+            ORDER BY e.event_date
+        """).fetchall()
+        events_held = connection.execute("""
+            SELECT e.event_title, e.event_date,
+                   (SELECT COUNT(*) FROM attendance c
+                    WHERE c.event_id = e.event_id AND c.is_checkin = TRUE)
+            FROM events e
+            WHERE e.event_date >= %s AND e.event_date < %s
+            ORDER BY e.event_date
+        """, [since_date, until_date]).fetchall()
+        new_rsvps = connection.execute("""
+            SELECT COUNT(*) FROM rsvps
+            WHERE accepted = TRUE AND time >= %s AND time < %s
+        """, [since_utc, until_utc]).fetchone()[0]
+        new_posts = connection.execute("""
+            SELECT p.post_title, a.display_name,
+                   (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.post_id)
+            FROM posts p JOIN accounts a ON a.user_id = p.author_id
+            WHERE p.created_at >= %s AND p.created_at < %s
+            ORDER BY p.created_at
+        """, [since_utc, until_utc]).fetchall()
+        upcoming = connection.execute("""
+            SELECT e.event_title, e.event_date, e.event_starttime,
+                   (SELECT COUNT(*) FROM
+                       (SELECT DISTINCT ON (user_id) user_id, accepted FROM rsvps
+                        WHERE event_id = e.event_id ORDER BY user_id, time DESC) latest
+                    WHERE latest.accepted = TRUE)
+            FROM events e
+            WHERE e.event_date >= %s AND e.event_date < %s + 7
+            ORDER BY e.event_date, e.event_starttime
+        """, [until_date, until_date]).fetchall()
+    return {
+        "pending_accounts": [{"name": r[0], "email": r[1]} for r in pending_accounts],
+        "pending_hours": [{"event_title": r[0], "event_date": _date_text(r[1]), "people": r[2]}
+                          for r in pending_hours],
+        "events_held": [{"event_title": r[0], "event_date": _date_text(r[1]), "checkins": r[2]}
+                        for r in events_held],
+        "new_rsvps": new_rsvps,
+        "new_posts": [{"post_title": r[0], "author": r[1], "reactions": r[2]} for r in new_posts],
+        "upcoming": [{"event_title": r[0], "event_date": _date_text(r[1]),
+                      "start_time": _time_text(r[2]), "attending": r[3]} for r in upcoming],
+    }

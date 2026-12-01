@@ -12,6 +12,7 @@ import auth
 import checkin
 import communityboard
 import databasepostgresql as database
+import notify
 import places
 import posters
 import utils
@@ -32,6 +33,13 @@ app.config.update(
     CLOUDINARY_CLOUD_NAME=os.getenv('CLOUDINARY_CLOUD_NAME', ''),
     CLOUDINARY_API_KEY=os.getenv('CLOUDINARY_API_KEY', ''),
     CLOUDINARY_API_SECRET=os.getenv('CLOUDINARY_API_SECRET', ''),
+    EMAIL_BACKEND=os.getenv('EMAIL_BACKEND', 'off'),
+    SMTP2GO_API_KEY=os.getenv('SMTP2GO_API_KEY', ''),
+    NOTIFY_FROM=os.getenv('NOTIFY_FROM', ''),
+    GMAIL_USER=os.getenv('GMAIL_USER', ''),
+    GMAIL_APP_PASSWORD=os.getenv('GMAIL_APP_PASSWORD', ''),
+    TASKS_TOKEN=os.getenv('TASKS_TOKEN', ''),
+    NOTIFY_ONLY=os.getenv('NOTIFY_ONLY', ''),
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true',
     PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=8),
@@ -49,6 +57,7 @@ CSRFProtect(app)
 auth.init(app)
 checkin.init(app)
 communityboard.init(app)
+notify.init(app)
 utils.init(app)
 
 
@@ -224,6 +233,10 @@ def save_event(event_id=None):
         raise
     if event and event['graphic_public_id'] and event['graphic_public_id'] != public_id:
         posters.delete(event['graphic_public_id'])
+    if event is None:
+        notify.new_event(event_id)
+    elif _event_details_changed(event, form):
+        notify.event_changed(event_id)
     flask.flash('Event saved.')
     return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
 
@@ -249,6 +262,16 @@ def _parse_pin(lat, lng):
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
         flask.abort(400)
     return round(lat, 6), round(lng, 6)
+
+
+def _event_details_changed(event, form):
+    # don't spam people when the admin only swapped the poster
+    before = (event['event_date'], event['start_time'], event['end_time'],
+              event['event_title'], event['event_descrip'] or '', event['event_locat'] or '')
+    after = (form['date'], datetime.time.fromisoformat(form['start_time']).strftime('%H:%M'),
+             datetime.time.fromisoformat(form['end_time']).strftime('%H:%M'),
+             form['title'], form['description'], form['location'])
+    return before != after
 
 
 def _validate_event(form):
@@ -332,6 +355,8 @@ def update_membership(user_id):
         flask.abort(400, 'Choose a valid membership action.')
     if not database.set_membership(user_id, action == 'approve'):
         flask.abort(404, 'No eligible volunteer account was found.')
+    if action == 'approve':
+        notify.account_approved(user_id)
     flask.flash('Membership approved.' if action == 'approve' else
                 ('Membership declined.' if action == 'decline' else 'Membership access revoked.'))
     return flask.redirect('/admin/members')
@@ -375,11 +400,17 @@ def member_event_detail(event_id):
 @app.route('/member/events/<int:event_id>/rsvp', methods=['POST'])
 def member_rsvp(event_id):
     auth.authenticate_member()
-    if database.get_event(event_id) is None:
+    event = database.get_event(event_id)
+    if event is None:
         flask.abort(404)
+    if _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
+        flask.flash('That event already happened, you can\'t RSVP to it anymore.')
+        return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
     accepted = flask.request.form.get('rsvp') == 'yes'
     time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     database.add_rsvp(auth.get_user()['user_id'], event_id, accepted, time)
+    if accepted:
+        notify.rsvp_confirmed(auth.get_user()['user_id'], event_id)
     return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
 
 @app.route('/member/hours')
