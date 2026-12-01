@@ -13,6 +13,12 @@
     </div>
     <p>Approve verified accounts to join the organization. Revoking access keeps their records.</p>
 
+    <label class="create-event-card member-search">
+      <strong>Find a member</strong>
+      <input type="search" id="member-search" placeholder="Name or email" autocomplete="off">
+    </label>
+    <p id="member-search-none" class="text-gray" hidden>Nobody matches that.</p>
+
     {% for group in groups %}
       {% if group.members %}
       <details class="member-group" {% if group.open %}open{% endif %}>
@@ -56,5 +62,29 @@
     {% endfor %}
   </main>
   {% include 'footer.html' %}
+  <script>
+    // filter the lists as you type. groups with no matches get hidden.
+    (function () {
+      var box = document.getElementById('member-search');
+      var none = document.getElementById('member-search-none');
+      var groups = document.querySelectorAll('.member-group');
+      box.addEventListener('input', function () {
+        var q = box.value.trim().toLowerCase();
+        var shown = 0;
+        groups.forEach(function (group) {
+          var visible = 0;
+          group.querySelectorAll('.member-row').forEach(function (row) {
+            var hit = !q || row.cells[0].textContent.toLowerCase().indexOf(q) !== -1;
+            row.hidden = !hit;
+            if (hit) visible++;
+          });
+          group.hidden = visible === 0;
+          if (q && visible) group.open = true;
+          shown += visible;
+        });
+        none.hidden = shown !== 0;
+      });
+    })();
+  </script>
 </body>
 </html>
