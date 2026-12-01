@@ -12,6 +12,7 @@ import auth
 import checkin
 import communityboard
 import databasepostgresql as database
+import groupme
 import notify
 import places
 import posters
@@ -40,6 +41,8 @@ app.config.update(
     GMAIL_APP_PASSWORD=os.getenv('GMAIL_APP_PASSWORD', ''),
     TASKS_TOKEN=os.getenv('TASKS_TOKEN', ''),
     NOTIFY_ONLY=os.getenv('NOTIFY_ONLY', ''),
+    GROUPME_BOT_ID=os.getenv('GROUPME_BOT_ID', ''),
+    GROUPME_ACCESS_TOKEN=os.getenv('GROUPME_ACCESS_TOKEN', ''),
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true',
     PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=8),
@@ -58,6 +61,7 @@ auth.init(app)
 checkin.init(app)
 communityboard.init(app)
 notify.init(app)
+groupme.init(app)
 utils.init(app)
 
 
