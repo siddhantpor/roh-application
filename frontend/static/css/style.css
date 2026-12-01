@@ -691,3 +691,5 @@ body.modal-open { overflow: hidden; }
 .member-group-title::before { content: "\25B8\00a0"; }
 .member-group[open] > summary .member-group-title::before { content: "\25BE\00a0"; }
 .member-search { max-width: 360px; margin-top: 12px; }
+.member-group .members-table { width: 100%; max-width: 760px; }
+.member-group .members-table th:nth-child(2), .member-group .members-table td:nth-child(2) { width: 9em; }
