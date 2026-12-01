@@ -25,7 +25,8 @@ class NotifyTests(unittest.TestCase):
                    'get_rsvped_to_notify', 'get_reminders_due', 'add_reminder_sent',
                    'set_membership', 'get_members', 'update_event', 'get_checkin', 'get_checkout',
                    'get_admins_to_notify', 'set_admin_notify_prefs', 'get_task_last_run',
-                   'set_task_last_run', 'get_admin_digest', 'add_checkout', 'set_display_name')
+                   'set_task_last_run', 'get_admin_digest', 'add_checkout', 'set_display_name',
+                   'get_events_to_post')
         patcher = patch.multiple(database, **dict.fromkeys(queries, DEFAULT))
         self.db = patcher.start()
         self.addCleanup(patcher.stop)
@@ -74,6 +75,7 @@ class NotifyTests(unittest.TestCase):
         self.db['get_admins_to_notify'].return_value = self.admins
         self.db['get_task_last_run'].return_value = None
         self.db['get_reminders_due'].return_value = []
+        self.db['get_events_to_post'].return_value = []
 
     def sign_in(self, **values):
         self.account.update(values)
