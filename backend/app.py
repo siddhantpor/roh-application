@@ -163,8 +163,9 @@ def admin_member_hours(user_id):
 @app.route('/admin/events/create')
 def admin_create_event():
     auth.authenticate_admin()
-    return flask.render_template('event-management/admin/create_event.html', event=None, values={},
-                                 errors={})
+    values = {'groupme_announce': True, 'groupme_remind': True}
+    return flask.render_template('event-management/admin/create_event.html', event=None,
+                                 values=values, errors={})
 
 
 @app.route('/admin/events/<int:event_id>/edit')
@@ -179,6 +180,7 @@ def admin_edit_event(event_id):
               'start_time': event['start_time'], 'end_time': event['end_time'],
               'location': event['event_locat'], 'description': event['event_descrip'],
               'lat': event.get('event_lat'), 'lng': event.get('event_lng')}
+    values.update(database.get_event_groupme_flags(event_id) or {})
     return flask.render_template('event-management/admin/create_event.html', event=event,
                                  values=values, errors={})
 
@@ -203,10 +205,12 @@ def save_event(event_id=None):
     url = event['graphic_link'] if event else None
     public_id = event['graphic_public_id'] if event else None
     uploaded_id = None
+    groupme_flags = {key: flask.request.form.get(key) == 'on'
+                     for key in ('groupme_announce', 'groupme_remind')}
     errors = _validate_event(form)
     if errors:
         values = dict(form, lat=flask.request.form.get('lat', ''),
-                      lng=flask.request.form.get('lng', ''))
+                      lng=flask.request.form.get('lng', ''), **groupme_flags)
         return flask.render_template('event-management/admin/create_event.html',
                                      event=event, values=values, errors=errors), 400
     lat, lng = _parse_pin(flask.request.form.get('lat'), flask.request.form.get('lng'))
@@ -237,8 +241,12 @@ def save_event(event_id=None):
         raise
     if event and event['graphic_public_id'] and event['graphic_public_id'] != public_id:
         posters.delete(event['graphic_public_id'])
+    database.set_event_groupme_flags(event_id, groupme_flags['groupme_announce'],
+                                     groupme_flags['groupme_remind'])
     if event is None:
         notify.new_event(event_id)
+        if groupme_flags['groupme_announce']:
+            groupme.announce_event(event_id)
     elif _event_details_changed(event, form):
         notify.event_changed(event_id)
     flask.flash('Event saved.')

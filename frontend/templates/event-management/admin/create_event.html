@@ -60,6 +60,13 @@
         <input type="file" name="flyer" accept="image/jpeg,image/png,image/webp">
         <span>JPEG, PNG, or WebP, up to 5 MB and 25 megapixels.</span>
       </label>
+      <div class="create-event-card">
+        <strong>GroupMe</strong>
+        <label><input type="checkbox" name="groupme_announce" {% if values.get('groupme_announce') %}checked{% endif %}>
+          {{ 'Post this event to the GroupMe (already posted events are not reposted)' if event else 'Post this event to the GroupMe when created' }}</label><br>
+        <label><input type="checkbox" name="groupme_remind" {% if values.get('groupme_remind') %}checked{% endif %}>
+          Post a reminder to the GroupMe the day before</label>
+      </div>
       <button type="submit" class="button create-event-button button-yellow">{{ 'Save Changes' if event else 'Create Event' }}</button>
     </form>
     </main>
