@@ -23,7 +23,6 @@
         <p class="caption text-dark-gray">{{ event_when }} · {{ event.event_locat }}</p>
       </div>
 
-      <!-- Use post instead of get for security. -->
       <form action="/member/events/{{ event.event_id }}/handlecheckin" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="event-card">
@@ -41,7 +40,6 @@
         </button>
       </form>
 
-    {# ---------- Figma S10, state 2: checked in ---------- #}
     {% elif state == 'checked_in' %}
 
       <div class="header-row">
@@ -64,7 +62,6 @@
 
       <p class="caption text-center text-gray">Leaving? Ask an admin for the check-out code.</p>
 
-      <!-- Use post instead of get for security. -->
       <form action="/member/events/{{ event.event_id }}/handlecheckout" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="event-card">
@@ -104,7 +101,7 @@
 
       <p class="caption text-center text-gray">These hours will show up in My Hours once an admin approves them.</p>
 
-      <a href="/member/hours" class="button button-yellow wide-button">Go to My Hours</a> <!-- TODO: My Hours page is screen 12 (Chinmaya). -->
+      <a href="/member/hours" class="button button-yellow wide-button">Go to My Hours</a> 
 
     {% endif %}
 

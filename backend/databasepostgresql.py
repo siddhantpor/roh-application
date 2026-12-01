@@ -424,7 +424,7 @@ def get_hours(user_id, start_date, end_date):
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT e.event_id, e.event_title, e.event_date, c.time, o.time
+                SELECT e.event_id, e.event_title, e.event_date, e.cert_descrip, c.time, o.time
                 FROM attendance c
                 JOIN attendance o
                     ON o.user_id = c.user_id AND o.event_id = c.event_id
@@ -444,8 +444,9 @@ def get_hours(user_id, start_date, end_date):
                         "event_title": row[1],
                         "event_date": _date_text(row[2]),
                         "hours": _hours_between(
-                            _timestamp_text(row[3]), _timestamp_text(row[4])
+                            _timestamp_text(row[4]), _timestamp_text(row[5])
                         ),
+                        "cert_description": row[3],
                     }
                 )
     return hours
@@ -584,6 +585,7 @@ def update_event(
     end_time,
     event_title,
     event_descrip,
+    cert_descrip,
     event_locat,
     graphic_link,
     graphic_public_id,
@@ -594,7 +596,7 @@ def update_event(
         connection.execute(
             """
             UPDATE events SET event_date = %s, event_starttime = %s, event_endtime = %s,
-                event_title = %s, event_descrip = %s, event_locat = %s,
+                event_title = %s, event_descrip = %s, cert_descrip = %s, event_locat = %s,
                 graphic_link = %s, graphic_public_id = %s,
                 event_lat = %s, event_lng = %s WHERE event_id = %s
         """,
@@ -604,6 +606,7 @@ def update_event(
                 end_time,
                 event_title,
                 event_descrip,
+                cert_descrip,
                 event_locat,
                 graphic_link,
                 graphic_public_id,
@@ -620,6 +623,7 @@ def add_event(
     end_time,
     event_title,
     event_descrip,
+    cert_descrip,
     event_locat,
     graphic_link=None,
     graphic_public_id=None,
@@ -630,9 +634,9 @@ def add_event(
         return connection.execute(
             """
             INSERT INTO events (event_date, event_starttime, event_endtime, event_title,
-                                event_descrip, event_locat, graphic_link, graphic_public_id,
+                                event_descrip, cert_descrip, event_locat, graphic_link, graphic_public_id,
                                 event_lat, event_lng)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING event_id
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING event_id
         """,
             [
                 event_date,
@@ -640,6 +644,7 @@ def add_event(
                 end_time,
                 event_title,
                 event_descrip,
+                cert_descrip,
                 event_locat,
                 graphic_link,
                 graphic_public_id,

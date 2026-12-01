@@ -47,6 +47,10 @@
         <strong>Description</strong>
         <textarea name="description" placeholder="Tell volunteers about this event (what to expect, the dress code, etc.)" maxlength="10000">{{ values.get('description', '') or '' }}</textarea>
       </label>
+      <label class="create-event-card">
+        <strong>Certificate Description</strong>
+        <textarea name="cert_description" placeholder="Description of event for use in certificate/letters for the students attending" maxlength="10000">{{ values.get('cert_description', '') or '' }}</textarea>
+      </label>
       {% if event and event.graphic_link %}
         <img class="event-poster" src="{{ event.graphic_link }}" alt="Current poster for {{ event.event_title }}">
         <label><input type="checkbox" name="remove_poster" value="yes"> Remove current flyer</label>
@@ -128,13 +132,12 @@
         }
 
         var input = document.getElementById('location-input');
-        var hint = null;  // last picked suggestion; only used to center the pin map
+        var hint = null;
         attachAutocomplete(input, document.getElementById('location-suggestions'),
                            function (item) { hint = item; });
-        // Editing the text after picking a suggestion makes that suggestion's coordinates stale.
+        
         input.addEventListener('input', function () { hint = null; });
 
-        // ---- Exact-spot pin picker (Leaflet + OpenStreetMap tiles, no key) ----
         var pinLat = document.getElementById('pin-lat'), pinLng = document.getElementById('pin-lng');
         var openBtn = document.getElementById('pin-open'), status = document.getElementById('pin-status');
         var modal = document.getElementById('pin-modal'), useBtn = document.getElementById('pin-use');
@@ -170,11 +173,9 @@
           map.invalidateSize();
           map.setView(start, 18);
           if (marker) { map.removeLayer(marker); marker = null; }
-          pinSearch.value = input.value;  // already typed once; don't ask twice
+          pinSearch.value = input.value;
           chosen = null; useBtn.disabled = true;
           if (hasPin()) { setMarker(L.latLng(start[0], start[1])); return; }
-          // No saved pin yet: start at the picked suggestion, or else the best match for the
-          // typed text. The admin then drags the pin to the exact spot.
           if (hint) { placeAt(hint); return; }
           var q = input.value.trim();
           if (q.length < 3) return;
