@@ -47,10 +47,11 @@ class MembersTests(unittest.TestCase):
             member(4, 'Newbie', pending=True),
             member(5, 'Nope'),
             member(6, 'Seed', logged_in=False),
+            member(7, 'Aaron', pending=True),
         ])
         by_key = {g['key']: [m['name'] for m in g['members']] for g in groups}
         self.assertEqual([g['key'] for g in groups], ['pending', 'approved', 'admins', 'declined', 'never'])
-        self.assertEqual(by_key['pending'], ['Newbie'])
+        self.assertEqual(by_key['pending'], ['Aaron', 'Newbie'])   # newest request first
         self.assertEqual(by_key['approved'], ['Amy', 'Zed'])   # sorted by name
         self.assertEqual(by_key['admins'], ['Boss'])
         self.assertEqual(by_key['declined'], ['Nope'])

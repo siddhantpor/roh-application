@@ -349,7 +349,11 @@ def _group_members(members):
             key = 'declined'
         by_key[key]['members'].append(member)
     for group in groups:
-        group['members'].sort(key=lambda m: (m['name'] or m['email'] or '').lower())
+        if group['key'] == 'pending':
+            # newest request first. user_id is a serial so higher = created later.
+            group['members'].sort(key=lambda m: m['user_id'], reverse=True)
+        else:
+            group['members'].sort(key=lambda m: (m['name'] or m['email'] or '').lower())
     return groups
 
 
