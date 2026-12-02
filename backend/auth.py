@@ -2,7 +2,7 @@
 from urllib.parse import urlencode, urlsplit
 
 import flask
-from authlib.integrations.flask_client import OAuth
+from authlib.integrations.flask_client import OAuth, OAuthError
 
 import databasepostgresql as database
 
@@ -63,14 +63,22 @@ def signup():
 
 def callback():
     # Authlib validates OAuth state, OIDC nonce, issuer, signature and expiry.
-    token = oauth.auth0.authorize_access_token()
+    try:
+        token = oauth.auth0.authorize_access_token()
+    except OAuthError:
+        # happens when the browser replays an old callback url (back button
+        # after logging in, or a stale tab). nothing to do but start over.
+        flask.flash('That login link already got used. Please log in again.')
+        return flask.redirect('/')
     next_url = _safe_next(flask.session.get('next'))
     flask.session.clear()
     userinfo = token.get('userinfo', {})
     if not userinfo.get('sub') or not userinfo.get('email'):
         flask.abort(403)
     if userinfo.get('email_verified') is not True:
-        flask.abort(403, 'Verify your email address with Auth0 before logging in.')
+        # auth0 already sent them the verification email, just say so nicely
+        # instead of a bare 403
+        return flask.render_template('verify_email.html', email=userinfo['email']), 403
     user = database.link_auth0_user(
         userinfo['sub'], userinfo['email'].strip().lower(),
         userinfo['email'].strip().lower() in flask.current_app.config['ADMIN_EMAILS'],
