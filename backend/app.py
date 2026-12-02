@@ -321,7 +321,40 @@ def admin_attendees(event_id):
 @app.route('/admin/members')
 def members():
     auth.authenticate_admin()
-    return flask.render_template('event-management/admin/members.html', members=database.get_members())
+    return flask.render_template('event-management/admin/members.html',
+                                 groups=_group_members(database.get_members()))
+
+
+def _group_members(members):
+    # one flat list gets unreadable once there are a few years of volunteers.
+    # pending ones go first since that's what the admin came here to do.
+    groups = [
+        {'key': 'pending', 'title': 'Waiting for approval', 'members': [], 'open': True},
+        {'key': 'approved', 'title': 'Volunteers', 'members': [], 'open': True},
+        {'key': 'admins', 'title': 'Admins', 'members': [], 'open': True},
+        {'key': 'declined', 'title': 'Not approved', 'members': [], 'open': False},
+        {'key': 'never', 'title': "Never logged in", 'members': [], 'open': False},
+    ]
+    by_key = {g['key']: g for g in groups}
+    for member in members:
+        if member['is_admin']:
+            key = 'admins'
+        elif not member['auth0_sub']:
+            key = 'never'
+        elif member['approved']:
+            key = 'approved'
+        elif member['pending']:
+            key = 'pending'
+        else:
+            key = 'declined'
+        by_key[key]['members'].append(member)
+    for group in groups:
+        if group['key'] == 'pending':
+            # newest request first. user_id is a serial so higher = created later.
+            group['members'].sort(key=lambda m: m['user_id'], reverse=True)
+        else:
+            group['members'].sort(key=lambda m: (m['name'] or m['email'] or '').lower())
+    return groups
 
 
 @app.route('/admin/members/<int:user_id>/membership', methods=['POST'])

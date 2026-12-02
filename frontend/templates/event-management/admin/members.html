@@ -12,39 +12,79 @@
       <h1>Manage Members</h1>
     </div>
     <p>Approve verified accounts to join the organization. Revoking access keeps their records.</p>
-    <div class="table-scroll">
-      <table class="members-table">
-        <thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-        <tbody>
-        {% for member in members %}
-          <tr class="member-row">
-            <td>{{ member.name }}<br>{{ member.email }}</td>
-            <td>
-              {% if member.is_admin %}Admin
-              {% elif not member.auth0_sub %}Hasn't logged in yet
-              {% elif member.approved %}Approved
-              {% elif member.pending %}Pending review
-              {% else %}Not approved{% endif %}
-            </td>
-            <td>
-              {% if member.auth0_sub and not member.is_admin %}
-                <form action="{{ url_for('update_membership', user_id=member.user_id) }}" method="post">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  {% if member.approved %}
-                    <button name="action" value="revoke" class="button button-shadow button-red">Revoke access</button>
-                  {% else %}
-                    <button name="action" value="approve" class="button button-shadow button-green">Approve</button>
-                    {% if member.pending %}<button name="action" value="decline">Reject</button>{% endif %}
+
+    <label class="create-event-card member-search">
+      <strong>Find a member</strong>
+      <input type="search" id="member-search" placeholder="Name or email" autocomplete="off">
+    </label>
+    <p id="member-search-none" class="text-gray" hidden>Nobody matches that.</p>
+
+    {% for group in groups %}
+      {% if group.members %}
+      <details class="member-group" {% if group.open %}open{% endif %}>
+        <summary><h2 class="member-group-title">{{ group.title }} ({{ group.members | length }})</h2></summary>
+        <div class="table-scroll">
+          <table class="members-table">
+            <thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+            {% for member in group.members %}
+              <tr class="member-row">
+                <td>{{ member.name }}<br>{{ member.email }}</td>
+                <td>
+                  {% if member.is_admin %}Admin
+                  {% elif not member.auth0_sub %}Hasn't logged in yet
+                  {% elif member.approved %}Approved
+                  {% elif member.pending %}Pending review
+                  {% else %}Not approved{% endif %}
+                </td>
+                <td>
+                  {% if member.auth0_sub and not member.is_admin %}
+                    <form action="{{ url_for('update_membership', user_id=member.user_id) }}" method="post">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {% if member.approved %}
+                        <button name="action" value="revoke" class="button button-shadow button-red">Revoke access</button>
+                      {% else %}
+                        <button name="action" value="approve" class="button button-shadow button-green">Approve</button>
+                        {% if member.pending %}<button name="action" value="decline">Reject</button>{% endif %}
+                      {% endif %}
+                    </form>
                   {% endif %}
-                </form>
-              {% endif %}
-            </td>
-          </tr>
-        {% else %}<tr><td colspan="3">No accounts yet.</td></tr>{% endfor %}
-        </tbody>
-      </table>
-    </div>
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      {% endif %}
+    {% else %}
+      <p>No accounts yet.</p>
+    {% endfor %}
   </main>
   {% include 'footer.html' %}
+  <script>
+    // filter the lists as you type. groups with no matches get hidden.
+    (function () {
+      var box = document.getElementById('member-search');
+      var none = document.getElementById('member-search-none');
+      var groups = document.querySelectorAll('.member-group');
+      box.addEventListener('input', function () {
+        var q = box.value.trim().toLowerCase();
+        var shown = 0;
+        groups.forEach(function (group) {
+          var visible = 0;
+          group.querySelectorAll('.member-row').forEach(function (row) {
+            var hit = !q || row.cells[0].textContent.toLowerCase().indexOf(q) !== -1;
+            row.hidden = !hit;
+            if (hit) visible++;
+          });
+          group.hidden = visible === 0;
+          if (q && visible) group.open = true;
+          shown += visible;
+        });
+        none.hidden = shown !== 0;
+      });
+    })();
+  </script>
 </body>
 </html>

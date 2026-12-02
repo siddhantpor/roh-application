@@ -7,8 +7,8 @@
     <link rel="stylesheet" href="/static/css/check-in.css">
   </head>
   <body>
+    {% include 'header.html' %}
     <div class="page">
-    {% include 'check-in/header.html' %}
 
     {# ---------- Figma S10, state 1: not checked in ---------- #}
     {% if state == 'not_checked_in' %}

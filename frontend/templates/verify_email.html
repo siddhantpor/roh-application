@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check your email · Rays of Hope</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% include 'header.html' %}
+  <main class="content auth-layout auth-card">
+    <h1>Check your email</h1>
+    <p>We sent a verification link to <strong>{{ email }}</strong>. Click it, then come back and log in.
+      If you don't see it, check your spam folder.</p>
+    <a href="{{ url_for('login') }}" class="button button-shadow button-yellow">Log in</a>
+  </main>
+  {% include 'footer.html' %}
+</body>
+</html>
