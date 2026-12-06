@@ -86,10 +86,11 @@ def admin_save_post(post_id=None):
         existing_images = post['images'] if post else []
         removed_images = [image for image in existing_images if str(image['image_id']) in removed_ids]
         remaining_images = [image for image in existing_images if str(image['image_id']) not in removed_ids]
-        if not post_title or not (body or files or remaining_images):
-            flask.abort(400)
-        if len(body.replace('\r\n', '\n')) > 4000:
-            flask.abort(400, 'Post text must be 4,000 characters or fewer.')
+        errors = _validate_post(post_title, body, files or remaining_images)
+        if errors:
+            values = {'post_title': post_title, 'body': body, 'remove_images': removed_ids}
+            return flask.render_template('community-board/admin/create_post.html', post=post,
+                                         values=values, errors=errors), 400
         images = []
         deleted_ids = []
         try:
@@ -109,7 +110,20 @@ def admin_save_post(post_id=None):
             posters.delete(public_id)
         flask.flash('Post saved.' if post else 'Post published.')
         return flask.redirect(flask.url_for('community_board', _anchor=f'post-{post_id}'))
-    return flask.render_template('community-board/admin/create_post.html', post=post)
+    values = {'post_title': post['post_title'], 'body': post['body']} if post else {}
+    return flask.render_template('community-board/admin/create_post.html', post=post,
+                                 values=values, errors={})
+
+
+def _validate_post(post_title, body, has_images):
+    errors = {}
+    if not post_title:
+        errors['post_title'] = 'Enter a post title.'
+    if not (body or has_images):
+        errors['body'] = 'Include post text, images, or both.'
+    elif len(body.replace('\r\n', '\n')) > 4000:
+        errors['body'] = 'Post text must be 4,000 characters or fewer.'
+    return errors
 
 
 def admin_delete_post(post_id):
