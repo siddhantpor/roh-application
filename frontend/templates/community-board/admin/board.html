@@ -17,7 +17,10 @@
       <br>
       {% for post in posts %}
         <div class="event-card" id="post-{{ post.post_id }}">
-          <a href="{{ url_for('admin_edit_post', post_id=post.post_id) }}" class="button square-button button-green edit-button"><img src="/static/images/edit.svg" alt="Edit post"></a>
+          <div class="post-actions">
+            <a href="{{ url_for('admin_edit_post', post_id=post.post_id) }}" class="button square-button button-green"><img src="/static/images/edit.svg" alt="Edit post"></a>
+            <button type="button" class="button square-button button-red delete-post-button" data-action="{{ url_for('admin_delete_post', post_id=post.post_id) }}"><img src="/static/images/trash.svg" alt="Delete post"></button>
+          </div>
           <p class="text-gray">
             {{ post.author }} · {{ post.created_at | format_date }}, {{ post.created_at.strftime('%H:%M') | format_time }}
             {% if post.edited_at %}
@@ -34,12 +37,26 @@
         <p class="text-gray">No posts yet.</p>
       {% endfor %}
     </main>
-    <dialog class="reactors-dialog" id="reactors-dialog">
-      <form method="dialog" class="reactors-header">
+    <dialog class="board-dialog" id="reactors-dialog">
+      <form method="dialog" class="board-dialog-header">
         <p class="header-bold">Reactions</p>
         <button class="button square-button" aria-label="Close">X</button>
       </form>
       <ul class="reactors-list" id="reactors-list"></ul>
+    </dialog>
+    <dialog class="board-dialog" id="delete-post-dialog">
+      <form method="dialog" class="board-dialog-header">
+        <p class="header-bold" id="delete-post-dialog-title">Delete Post?</p>
+        <button class="button square-button" aria-label="Close">X</button>
+      </form>
+      <form method="post" id="delete-post-form" class="delete-post-dialog-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p>Are you sure you want to delete this post? This action cannot be undone.</p>
+        <div class="delete-post-dialog-buttons">
+          <button type="submit" formmethod="dialog" formnovalidate class="button button-shadow">Cancel</button>
+          <button type="submit" class="button button-shadow button-red">Delete</button>
+        </div>
+      </form>
     </dialog>
     {% include 'footer.html' %}
     <script src="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.js"></script>
@@ -54,8 +71,7 @@
           pagination: { el: element.querySelector('.swiper-pagination'), clickable: true },
         });
       });
-    </script>
-    <script>
+
       document.addEventListener('submit', async (event) => {
         const row = event.target.closest('.reactions');
         if (!row) return;
@@ -72,8 +88,7 @@
         if (!response.ok || response.redirected) return;
         row.outerHTML = await response.text();
       });
-    </script>
-    <script>
+
       const reactorsDialog = document.getElementById('reactors-dialog');
 
       document.addEventListener('click', async (event) => {
@@ -89,6 +104,19 @@
 
       reactorsDialog.addEventListener('click', (event) => {
         if (event.target === reactorsDialog) reactorsDialog.close();
+      });
+
+      const deletePostDialog = document.getElementById('delete-post-dialog');
+
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('.delete-post-button');
+        if (!button) return;
+        document.getElementById('delete-post-form').action = button.dataset.action;
+        deletePostDialog.showModal();
+      });
+
+      deletePostDialog.addEventListener('click', (event) => {
+        if (event.target === deletePostDialog) deletePostDialog.close();
       });
     </script>
   </body>

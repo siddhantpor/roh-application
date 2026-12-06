@@ -19,6 +19,8 @@ def init(app):
                      methods=['POST'])
     app.add_url_rule('/admin/community-board/<int:post_id>/reactions',
                      'admin_get_post_reactions_list', admin_get_post_reactions_list)
+    app.add_url_rule('/admin/community-board/<int:post_id>/delete', 'admin_delete_post',
+                     admin_delete_post, methods=['POST'])
 
 
 def community_board():
@@ -108,3 +110,14 @@ def admin_save_post(post_id=None):
         flask.flash('Post saved.' if post else 'Post published.')
         return flask.redirect(flask.url_for('community_board', _anchor=f'post-{post_id}'))
     return flask.render_template('community-board/admin/create_post.html', post=post)
+
+
+def admin_delete_post(post_id):
+    auth.authenticate_admin()
+    public_ids = database.delete_post(post_id)
+    if public_ids is None:
+        flask.abort(404)
+    for public_id in public_ids:
+        posters.delete(public_id)
+    flask.flash('Post deleted.')
+    return flask.redirect(flask.url_for('community_board'))
