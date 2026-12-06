@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications · Rays of Hope</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% include 'header.html' %}
+  <main class="content notification-page">
+    <h1 class="header text-center">Notifications</h1>
+    {% if not items %}
+      <p class="notification-empty">Nothing yet. New events, account updates and hours to review will show up here.</p>
+    {% else %}
+      {% for item in items %}
+        {% include 'notifications/_item.html' %}
+      {% endfor %}
+    {% endif %}
+  </main>
+  {% include 'footer.html' %}
+</body>
+</html>

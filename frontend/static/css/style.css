@@ -732,3 +732,46 @@ body.modal-open { overflow: hidden; }
 .member-search { max-width: 360px; margin-top: 12px; }
 .member-group .members-table { width: 100%; max-width: 760px; }
 .member-group .members-table th:nth-child(2), .member-group .members-table td:nth-child(2) { width: 9em; }
+
+/* Notifications: bell in the header, rows on /notifications, "New" strip on the events page */
+.bell { position: relative; padding: 0 12px; }
+.bell-badge {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box;
+  border-radius: 10px; background: var(--red); color: var(--white);
+  font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+}
+
+/* unread strip on the events page: plain link lines, no boxes */
+.strip { max-width: 900px; margin: 0 auto 20px; padding: 0 16px; }
+.strip-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 4px 8px 12px; border-left: 3px solid var(--yellow); margin-bottom: 4px;
+  color: var(--black); text-decoration: none; font-size: 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.strip-row:hover { background: var(--yellow); }
+.strip-arrow { margin-left: auto; color: var(--dark-gray); }
+.strip-all { display: inline-block; margin: 4px 0 0 15px; font-size: 13px; color: var(--dark-gray); }
+
+/* full rows on /notifications */
+.notification {
+  display: flex; flex-direction: column; gap: 4px;
+  max-width: 900px; margin: 0 auto 12px; padding: 12px 16px 12px 20px;
+  border: 1px solid rgb(0 0 0 / 0.1); border-left: 4px solid transparent; border-radius: 10px;
+  background: var(--white); box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
+  color: var(--black); text-decoration: none;
+}
+.notification:hover { background: var(--yellow); }
+.notification.unread { border-left-color: var(--yellow); }
+.notification.unread:hover { border-left-color: var(--black); }
+.notification-title { font-size: 16px; font-weight: 700; }
+.notification-body { font-size: 14px; }
+.notification-when { font-size: 12px; color: var(--dark-gray); }
+.notification-page { max-width: 932px; }
+.notification-empty { max-width: 900px; margin: 0 auto; color: var(--dark-gray); text-align: center; }
+@media (max-width: 640px) {
+  .notification-title { font-size: 17px; }
+  .notification-body { font-size: 15px; }
+  .notification-when { font-size: 13px; }
+}

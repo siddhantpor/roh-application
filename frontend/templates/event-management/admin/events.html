@@ -8,6 +8,8 @@
     {% include 'header.html' %}
     <h1 class="header text-center">Hello {{ current_user.display_name }}!</h1>
 
+    {% include 'notifications/_strip.html' %}
+
     <div class="button-row">
       <a href="/admin/events/create" class="button button-shadow home-button">Create an Event</a>
       <a href="/admin/members" class="button button-shadow home-button">Manage Members</a>
