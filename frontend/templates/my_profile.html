@@ -14,12 +14,23 @@
       <label class="create-event-card">
         Name
         <input name="display_name" type="text"
-               value="{{ current_user.display_name or '' }}" autocomplete="name"
+               value="{{ display_name|default(current_user.display_name or '') }}" autocomplete="name"
                maxlength="100" pattern=".*\S.*" title="Name can't be blank." required>
+      </label>
+      <label class="create-event-card">
+        Phone number
+        <input name="phone" type="tel" value="{{ phone|default(current_user.phone or '') }}"
+               autocomplete="tel" maxlength="50" aria-describedby="phone-hint{% if phone_error %} phone-error{% endif %}"
+               {% if phone_error %}aria-invalid="true"{% endif %}>
+        <small id="phone-hint">For numbers outside the U.S., start with + and the country code</small>
+        {% if phone_error %}
+          <span id="phone-error" role="alert">Enter a valid phone number or leave this field blank.</span>
+        {% endif %}
       </label>
       <button type="submit" class="action-button action-primary">Save</button>
     </form>
     <p>Email: {{ current_user.email }}</p>
+    <p>Role: {{ 'Admin' if current_user.is_admin else 'Volunteer' }}</p>
     <form action="/logout" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="button site-nav-button">Log out</button>

@@ -40,11 +40,13 @@
         {% endif %}
         <div class="create-event-card">
           <label for="post-images"><strong>Image(s)</strong></label>
-          <input id="post-images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp" multiple>
+          <input id="post-images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp"
+                 aria-describedby="post-image-limits post-image-error" multiple>
           <button type="button" id="add-images" class="button button-shadow post-image-button" hidden>Add images</button>
           <p id="image-count" class="subtext" aria-live="polite"></p>
           <div id="image-previews" class="post-image-previews"></div>
-          <p class="subtext">JPEG, PNG, or WebP. Up to 5 MB per image; keep the total upload under 6 MB.</p>
+          <p id="post-image-limits" class="subtext">JPEG, PNG, or WebP. Up to {{ config.POST_MAX_IMAGES }} images per post and {{ config.IMAGE_MAX_MB }} MB per image. New images can total up to {{ config.POST_UPLOAD_MAX_MB }} MB per upload. Images must be 25 megapixels or smaller.</p>
+          <p id="post-image-error" class="text-red subtext" role="alert">{{ errors.get('images', '') }}</p>
         </div>
         <p class="text-gray subtext">Include post text, images, or both. A title is required.</p>
         <button type="submit" class="button create-event-button button-yellow">{{ 'Save Changes' if post else 'Publish Post' }}</button>
@@ -56,6 +58,10 @@
         const addImages = document.getElementById('add-images');
         const previews = document.getElementById('image-previews');
         const imageCount = document.getElementById('image-count');
+        const imageError = document.getElementById('post-image-error');
+        const maxImages = {{ config.POST_MAX_IMAGES | tojson }};
+        const maxImageMB = {{ config.IMAGE_MAX_MB | tojson }};
+        const maxUploadMB = {{ config.POST_UPLOAD_MAX_MB | tojson }};
         const selectedImages = [];
 
         imageInput.hidden = true;
@@ -78,7 +84,10 @@
             preview.className = 'post-image-preview';
             const image = document.createElement('img');
             image.src = URL.createObjectURL(file);
-            image.alt = file.name;
+            image.alt = '';
+            const filename = document.createElement('p');
+            filename.className = 'post-image-filename subtext';
+            filename.textContent = file.name;
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'button button-shadow post-image-button';
@@ -87,8 +96,9 @@
             remove.addEventListener('click', () => {
               selectedImages.splice(index, 1);
               updateImages();
+              validateImages();
             });
-            preview.append(image, remove);
+            preview.append(image, filename, remove);
             previews.append(preview);
           });
         }
@@ -96,6 +106,7 @@
         imageInput.addEventListener('change', () => {
           selectedImages.push(...imageInput.files);
           updateImages();
+          validateImages();
           body.setCustomValidity('');
         });
 
@@ -103,20 +114,46 @@
         const body = form.elements.body;
         const serverErrors = {{ errors | tojson }};
 
+        function keptImageCount() {
+          return form.querySelectorAll('input[name="remove_images"]:not(:checked)').length;
+        }
+
+        function validateImages() {
+          const oversized = selectedImages.find(file => file.size > maxImageMB * 1024 * 1024);
+          const totalSize = selectedImages.reduce((bytes, file) => bytes + file.size, 0);
+          if (oversized) {
+            imageError.textContent = oversized.name + ' exceeds ' + maxImageMB + ' MB. Remove it or choose a smaller image.';
+          } else if (selectedImages.length && keptImageCount() + selectedImages.length > maxImages) {
+            imageError.textContent = 'Keep at most ' + maxImages + ' images per post, including existing images.';
+          } else if (totalSize > maxUploadMB * 1024 * 1024) {
+            imageError.textContent = 'New images must total ' + maxUploadMB + ' MB or less per upload.';
+          } else {
+            imageError.textContent = '';
+          }
+          return !imageError.textContent;
+        }
+
         form.addEventListener('input', (event) => event.target.setCustomValidity(''));
         form.addEventListener('change', (event) => {
-          if (event.target.name === 'remove_images') body.setCustomValidity('');
+          if (event.target.name === 'remove_images') {
+            body.setCustomValidity('');
+            validateImages();
+          }
         });
 
         form.addEventListener('submit', (event) => {
-          const keptImages = form.querySelectorAll('input[name = "remove_images"]:not(:checked)').length;
-          if (body.value.trim() || selectedImages.length || keptImages) return;
+          if (!validateImages()) {
+            event.preventDefault();
+            return;
+          }
+          if (body.value.trim() || selectedImages.length || keptImageCount()) return;
           event.preventDefault();
           body.setCustomValidity('Include post text, images, or both.');
           form.reportValidity();
         });
 
         Object.keys(serverErrors).forEach((name) => {
+          if (name === 'images') return;
           const field = form.elements[name];
           if (field) field.setCustomValidity(serverErrors[name]);
         });

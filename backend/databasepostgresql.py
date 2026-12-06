@@ -491,7 +491,8 @@ def get_account(user_id):
     with _get_pool().connection() as connection:
         row = connection.execute(
             """
-            SELECT user_id, username, email, display_name, is_admin, auth0_sub, approved, pending
+            SELECT user_id, username, email, display_name, is_admin, auth0_sub, approved, pending,
+                   phone
             FROM accounts WHERE user_id = %s
         """,
             [user_id],
@@ -507,6 +508,7 @@ def get_account(user_id):
         "auth0_sub": row[5],
         "approved": bool(row[6]),
         "pending": bool(row[7]),
+        "phone": row[8],
     }
 
 
@@ -515,6 +517,14 @@ def set_display_name(user_id, display_name):
         connection.execute(
             "UPDATE accounts SET display_name = %s WHERE user_id = %s",
             [display_name, user_id],
+        )
+
+
+def update_profile(user_id, display_name, phone):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            "UPDATE accounts SET display_name = %s, phone = %s WHERE user_id = %s",
+            [display_name, phone, user_id],
         )
 
 
@@ -761,6 +771,10 @@ def _get_post_images(connection, post_id=None):
     return images
 
 
+class PostImageLimitError(ValueError):
+    pass
+
+
 def update_post(post_id, post_title, body, images=(), removed_image_ids=()):
     with _get_pool().connection() as connection:
         connection.execute(
@@ -780,10 +794,13 @@ def update_post(post_id, post_title, body, images=(), removed_image_ids=()):
                 [post_id, list(removed_image_ids)],
             ).fetchall()
         if images:
-            position = connection.execute(
-                "SELECT COALESCE(MAX(position), -1) + 1 FROM post_images WHERE post_id = %s",
+            image_count, position = connection.execute(
+                "SELECT COUNT(*), COALESCE(MAX(position), -1) + 1 FROM post_images WHERE post_id = %s",
                 [post_id],
-            ).fetchone()[0]
+            ).fetchone()
+            max_images = current_app.config["POST_MAX_IMAGES"]
+            if image_count + len(images) > max_images:
+                raise PostImageLimitError(f"This post now has too many images. Reopen it and keep at most {max_images}.")
             for offset, image in enumerate(images):
                 connection.execute(
                     """

@@ -57,8 +57,10 @@
       {% endif %}
       <label class="create-event-card">
         <strong>{{ 'Replace Flyer' if event else 'Event Flyer' }}</strong>
-        <input type="file" name="flyer" accept="image/jpeg,image/png,image/webp">
-        <span>JPEG, PNG, or WebP, up to 5 MB and 25 megapixels.</span>
+        <input type="file" name="flyer" accept="image/jpeg,image/png,image/webp"
+               aria-describedby="flyer-limits flyer-error">
+        <span id="flyer-limits">JPEG, PNG, or WebP, up to {{ config.IMAGE_MAX_MB }} MB and 25 megapixels.</span>
+        <span id="flyer-error" class="text-red subtext" role="alert">{{ errors.get('flyer', '') }}</span>
       </label>
       <button type="submit" class="button create-event-button button-yellow">{{ 'Save Changes' if event else 'Create Event' }}</button>
     </form>
@@ -213,6 +215,9 @@
         var form = document.getElementById('event-form');
         var startTime = document.getElementById('start-time'), endTime = document.getElementById('end-time');
         var serverErrors = {{ errors | tojson }};
+        var flyer = form.elements.flyer;
+        var flyerError = document.getElementById('flyer-error');
+        var maxImageMB = {{ config.IMAGE_MAX_MB | tojson }};
 
         var date = document.getElementById('event-date'), now = new Date();
         date.min = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -222,7 +227,14 @@
           endTime.setCustomValidity(startTime.value && endTime.value && endTime.value <= startTime.value ? 'End time must be after the start time.' : '');
         });
 
+        flyer.addEventListener('change', function () {
+          var tooLarge = flyer.files.length && flyer.files[0].size > maxImageMB * 1024 * 1024;
+          flyerError.textContent = tooLarge ? 'Choose a flyer up to ' + maxImageMB + ' MB.' : '';
+          flyer.setCustomValidity(flyerError.textContent);
+        });
+
         Object.keys(serverErrors).forEach(function (name) {
+          if (name === 'flyer') return;
           var field = form.elements[name];
           if (!field) return;
           field.setCustomValidity(serverErrors[name]);

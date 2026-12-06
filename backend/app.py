@@ -7,6 +7,7 @@ import click
 import dotenv
 import flask
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.exceptions import RequestEntityTooLarge
 
 import auth
 import checkin
@@ -37,7 +38,9 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=8),
     SESSION_REFRESH_EACH_REQUEST=False,
     MAX_CONTENT_LENGTH=6 * 1024 * 1024,
-    POSTER_MAX_BYTES=5 * 1024 * 1024,
+    IMAGE_MAX_MB=10,
+    POST_MAX_IMAGES=5,
+    POST_UPLOAD_MAX_MB=50,
 )
 if not app.secret_key:
     raise RuntimeError('Set APP_SECRET_KEY in .env (see backend/.env.example).')
@@ -45,6 +48,38 @@ if not app.config['DATABASE_URL']:
     raise RuntimeError('Set DATABASE_URL to your Neon connection URL.')
 
 database.init_app(app)
+
+
+@app.before_request
+def set_upload_request_limit():
+    # This hook runs before CSRFProtect reads the multipart form.
+    if flask.request.method != 'POST':
+        return
+    image_mb = app.config['IMAGE_MAX_MB']
+    if flask.request.endpoint in ('admin_create_post', 'admin_edit_post'):
+        flask.request.max_content_length = (app.config['POST_UPLOAD_MAX_MB'] + 1) * posters.MIB
+    elif flask.request.endpoint == 'save_event':
+        flask.request.max_content_length = (image_mb + 1) * posters.MIB
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def upload_request_too_large(error):
+    endpoint = flask.request.endpoint
+    args = flask.request.view_args or {}
+    image_mb = app.config['IMAGE_MAX_MB']
+    if endpoint in ('admin_create_post', 'admin_edit_post'):
+        count = app.config['POST_MAX_IMAGES']
+        upload_mb = app.config['POST_UPLOAD_MAX_MB']
+        flask.flash(f'The upload was too large. Choose up to {count} images, '
+                    f'{image_mb} MB each and {upload_mb} MB per upload.')
+    elif endpoint == 'save_event':
+        flask.flash(f'The upload was too large. Choose a flyer up to {image_mb} MB.')
+        endpoint = 'admin_edit_event' if 'event_id' in args else 'admin_create_event'
+    else:
+        return error
+    return flask.redirect(flask.url_for(endpoint, **args), code=303)
+
+
 CSRFProtect(app)
 auth.init(app)
 checkin.init(app)
@@ -191,9 +226,9 @@ def save_event(event_id=None):
     public_id = event['graphic_public_id'] if event else None
     uploaded_id = None
     errors = _validate_event(form)
+    values = dict(form, lat=flask.request.form.get('lat', ''),
+                  lng=flask.request.form.get('lng', ''))
     if errors:
-        values = dict(form, lat=flask.request.form.get('lat', ''),
-                      lng=flask.request.form.get('lng', ''))
         return flask.render_template('event-management/admin/create_event.html',
                                      event=event, values=values, errors=errors), 400
     lat, lng = _parse_pin(flask.request.form.get('lat'), flask.request.form.get('lng'))
@@ -202,7 +237,12 @@ def save_event(event_id=None):
     if remove and flyer and flyer.filename:
         flask.abort(400)
     if flyer and flyer.filename:
-        url, public_id = posters.upload(flyer)
+        try:
+            url, public_id = posters.upload(flyer)
+        except (posters.ImageValidationError, posters.ImageUploadError) as error:
+            return flask.render_template('event-management/admin/create_event.html',
+                                         event=event, values=values,
+                                         errors={'flyer': str(error)}), error.status_code
         uploaded_id = public_id
     elif remove:
         url, public_id = None, None
