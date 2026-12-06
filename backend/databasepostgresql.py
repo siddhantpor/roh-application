@@ -581,10 +581,18 @@ def set_admin(email, enabled):
         ).fetchall()
         if len(matches) != 1:
             return False
-        connection.execute(
-            "UPDATE accounts SET is_admin = %s WHERE user_id = %s",
-            [enabled, matches[0][0]],
-        )
+        if enabled:
+            # an admin is approved and not waiting, so clear those too. before this,
+            # set-admin left pending = true behind and the account counted as waiting.
+            connection.execute(
+                "UPDATE accounts SET is_admin = true, approved = true, pending = false WHERE user_id = %s",
+                [matches[0][0]],
+            )
+        else:
+            connection.execute(
+                "UPDATE accounts SET is_admin = false WHERE user_id = %s",
+                [matches[0][0]],
+            )
     return True
 
 
@@ -1003,7 +1011,8 @@ def get_pending_account_names():
         rows = connection.execute(
             """
             SELECT COALESCE(display_name, email) FROM accounts
-            WHERE pending = true AND auth0_sub IS NOT NULL
+            WHERE pending = true AND is_admin IS NOT TRUE AND approved IS NOT TRUE
+              AND auth0_sub IS NOT NULL
             ORDER BY user_id DESC
             """
         ).fetchall()
