@@ -386,14 +386,11 @@ def _group_members(members):
         {'key': 'approved', 'title': 'Volunteers', 'members': [], 'open': True},
         {'key': 'admins', 'title': 'Admins', 'members': [], 'open': True},
         {'key': 'declined', 'title': 'Not approved', 'members': [], 'open': False},
-        {'key': 'never', 'title': "Never logged in", 'members': [], 'open': False},
     ]
     by_key = {g['key']: g for g in groups}
     for member in members:
         if member['is_admin']:
             key = 'admins'
-        elif not member['auth0_sub']:
-            key = 'never'
         elif member['approved']:
             key = 'approved'
         elif member['pending']:
