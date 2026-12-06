@@ -90,21 +90,25 @@ def _admin_rows():
     return rows
 
 
-# where each member kind lives, and the wording when there's more than one
+# per member kind: where several of them live, and the wording for several.
+# a single one links to its own row's link (the event page, my hours).
 _MEMBER_KINDS = [
-    ('new_event',      '/member/events?tab=other',      '{n} new events'),
-    ('event_updated',  '/member/events?tab=registered', '{n} events updated'),
-    ('hours_reviewed', '/member/hours',                 'Hours reviewed for {n} events'),
+    ('new_event',      '/member/events?tab=other', '{n} new events'),
+    ('event_updated',  '/member/events',           '{n} events updated'),
+    ('hours_reviewed', '/member/hours',            'Hours reviewed for {n} events'),
 ]
 
 
 def _member_rows(unread_by_kind):
     rows = []
-    for kind, link, plural in _MEMBER_KINDS:
-        titles = unread_by_kind.get(kind, [])
-        if not titles:
+    for kind, many_link, plural in _MEMBER_KINDS:
+        items = unread_by_kind.get(kind, [])
+        if not items:
             continue
-        text = titles[0] if len(titles) == 1 else plural.format(n=len(titles))
+        if len(items) == 1:
+            text, link = items[0]['title'], items[0]['link'] or many_link
+        else:
+            text, link = plural.format(n=len(items)), many_link
         joiner = '&' if '?' in link else '?'
         rows.append({'text': text, 'link': link + joiner + 'seen=' + kind})
     return rows

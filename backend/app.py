@@ -460,6 +460,7 @@ def member_events():
 @app.route('/member/events/<int:event_id>')
 def member_event_detail(event_id):
     auth.authenticate_member()
+    notifications.mark_seen_from_query()
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)

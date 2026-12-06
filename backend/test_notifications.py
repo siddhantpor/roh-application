@@ -28,12 +28,14 @@ def event(**changes):
 class StripWordingTests(unittest.TestCase):
     def test_member_singular_uses_title_plural_uses_count(self):
         rows = notifications._member_rows({
-            'new_event': ['New event: A', 'New event: B', 'New event: C'],
-            'event_updated': ['Event updated: Pantry Shift'],
+            'new_event': [{'title': 'New event: A', 'link': '/member/events/1'},
+                          {'title': 'New event: B', 'link': '/member/events/2'},
+                          {'title': 'New event: C', 'link': '/member/events/3'}],
+            'event_updated': [{'title': 'Event updated: Pantry Shift', 'link': '/member/events/2'}],
         })
         self.assertEqual([r['text'] for r in rows], ['3 new events', 'Event updated: Pantry Shift'])
-        self.assertEqual(rows[0]['link'], '/member/events?tab=other&seen=new_event')
-        self.assertEqual(rows[1]['link'], '/member/events?tab=registered&seen=event_updated')
+        self.assertEqual(rows[0]['link'], '/member/events?tab=other&seen=new_event')   # several: the list
+        self.assertEqual(rows[1]['link'], '/member/events/2?seen=event_updated')        # one: the event itself
 
     def test_member_nothing_unread_means_no_strip(self):
         self.assertEqual(notifications._member_rows({}), [])
@@ -129,7 +131,7 @@ class PageTests(unittest.TestCase):
                  body='Mon Jun 1, 9:00 AM to 12:00 PM', link='/member/events/7', created_at=when, unread=True),
         ]
         self.db['count_unread_notifications'].return_value = 1
-        self.db['get_unread_by_kind'].return_value = {'new_event': ['New event: Beach cleanup']}
+        self.db['get_unread_by_kind'].return_value = {'new_event': [{'title': 'New event: Beach cleanup', 'link': '/member/events/7'}]}
 
     def test_page_lists_and_marks_all_read(self):
         response = self.client.get('/notifications')
@@ -148,7 +150,7 @@ class PageTests(unittest.TestCase):
              patch.object(database, 'get_rsvps_for_user', return_value={}):
             response = self.client.get('/member/events')
         self.assertIn(b'New event: Beach cleanup', response.data)   # one unread -> its title
-        self.assertIn(b'href="/member/events?tab=other&amp;seen=new_event"', response.data)
+        self.assertIn(b'href="/member/events/7?seen=new_event"', response.data)
 
     def test_following_a_strip_line_marks_that_kind_read(self):
         with patch.object(database, 'get_events', return_value=[]), \

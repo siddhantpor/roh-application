@@ -970,19 +970,19 @@ def count_unread_notifications(user_id):
 
 
 def get_unread_by_kind(user_id):
-    """For the strip on the events page: {kind: [title, title, ...]}, oldest first."""
+    """For the strip on the events page: {kind: [{'title', 'link'}, ...]}, oldest first."""
     with _get_pool().connection() as connection:
         rows = connection.execute(
             """
-            SELECT kind, title FROM notifications
+            SELECT kind, title, link FROM notifications
             WHERE user_id = %s AND read_at IS NULL
             ORDER BY created_at, notification_id
             """,
             [user_id],
         ).fetchall()
     by_kind = {}
-    for kind, title in rows:
-        by_kind.setdefault(kind, []).append(title)
+    for kind, title, link in rows:
+        by_kind.setdefault(kind, []).append({"title": title, "link": link})
     return by_kind
 
 
