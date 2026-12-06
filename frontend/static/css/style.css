@@ -417,10 +417,14 @@ input, textarea {
   box-sizing: border-box;
 }
 
-.create-event-card input[type="date"]::-webkit-date-and-time-value {
+.create-event-card input[type="date"] {
+  width: 100%;
+  display: block;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .create-event-card input[type="file"] {
