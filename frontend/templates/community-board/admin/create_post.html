@@ -12,25 +12,25 @@
         <h1 class="header-bold page-title">{{ 'Edit Post' if post else 'Create Post' }}</h1>
       </div>
       <br>
-      <form method="post" enctype="multipart/form-data">
+      <form method="post" enctype="multipart/form-data" id="post-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="create-event-card">
           <strong>Title <span class="text-red">*</span></strong>
-          <input type="text" name="post_title" placeholder="e.g., Thank you for a great food drive!" value="{{ post.post_title if post else '' }}" required>
+          <input type="text" name="post_title" placeholder="e.g., Thank you for a great food drive!" value="{{ values.get('post_title', '') }}" required>
         </label>
         <label class="create-event-card">
           <strong>Post</strong>
-          <textarea name="body" placeholder="Share an update with the members." maxlength="4000">{{ post.body if post else '' }}</textarea>
+          <textarea name="body" placeholder="Share an update with the members." maxlength="4000">{{ values.get('body', '') }}</textarea>
         </label>
         {% if post and post.images %}
           <div class="create-event-card">
-            <strong>Current images</strong>
+            <strong>Current Image(s)</strong>
             <div class="post-image-previews">
               {% for image in post.images %}
                 <div class="post-image-preview">
                   <img src="{{ image.image_url }}" alt="Current image {{ loop.index }}">
                   <label class="post-image-remove">
-                    <input type="checkbox" name="remove_images" value="{{ image.image_id }}">
+                    <input type="checkbox" name="remove_images" value="{{ image.image_id }}" {{ 'checked' if image.image_id | string in values.get('remove_images', []) }}>
                     Remove on save
                   </label>
                 </div>
@@ -39,7 +39,7 @@
           </div>
         {% endif %}
         <div class="create-event-card">
-          <label for="post-images"><strong>{{ 'Add images' if post else 'Images (optional)' }}</strong></label>
+          <label for="post-images"><strong>Image(s)</strong></label>
           <input id="post-images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp" multiple>
           <button type="button" id="add-images" class="button button-shadow post-image-button" hidden>Add images</button>
           <p id="image-count" class="subtext" aria-live="polite"></p>
@@ -96,7 +96,31 @@
         imageInput.addEventListener('change', () => {
           selectedImages.push(...imageInput.files);
           updateImages();
+          body.setCustomValidity('');
         });
+
+        const form = document.getElementById('post-form');
+        const body = form.elements.body;
+        const serverErrors = {{ errors | tojson }};
+
+        form.addEventListener('input', (event) => event.target.setCustomValidity(''));
+        form.addEventListener('change', (event) => {
+          if (event.target.name === 'remove_images') body.setCustomValidity('');
+        });
+
+        form.addEventListener('submit', (event) => {
+          const keptImages = form.querySelectorAll('input[name = "remove_images"]:not(:checked)').length;
+          if (body.value.trim() || selectedImages.length || keptImages) return;
+          event.preventDefault();
+          body.setCustomValidity('Include post text, images, or both.');
+          form.reportValidity();
+        });
+
+        Object.keys(serverErrors).forEach((name) => {
+          const field = form.elements[name];
+          if (field) field.setCustomValidity(serverErrors[name]);
+        });
+        if (Object.keys(serverErrors).length) form.reportValidity();
       </script>
   </body>
 </html>

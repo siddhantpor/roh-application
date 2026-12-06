@@ -823,6 +823,18 @@ def add_post(author_id, post_title, body, images=()):
     return post_id
 
 
+def delete_post(post_id):
+    with _get_pool().connection() as connection:
+        connection.execute("DELETE FROM post_reactions WHERE post_id = %s", [post_id])
+        images = connection.execute(
+            "DELETE FROM post_images WHERE post_id = %s RETURNING public_id", [post_id]
+        ).fetchall()
+        deleted = connection.execute("DELETE FROM posts WHERE post_id = %s", [post_id]).rowcount
+    if not deleted:
+        return None
+    return [row[0] for row in images]
+
+
 def get_reaction_counts(post_id=None):
     with _get_pool().connection() as connection:
         if post_id is None:
