@@ -2,6 +2,7 @@
 from urllib.parse import urlencode, urlsplit
 
 import flask
+import phonenumbers
 from authlib.integrations.flask_client import OAuth, OAuthError
 
 import databasepostgresql as database
@@ -118,8 +119,26 @@ def my_profile():
         display_name = flask.request.form['display_name'].strip()
         if not display_name or len(display_name) > 100:
             return flask.redirect(flask.url_for('my_profile'))
-        database.set_display_name(get_user()['user_id'], display_name)
-        flask.flash('Name updated.')
+        user = get_user()
+        phone = flask.request.form.get('phone')
+        if phone is None or phone == user.get('phone'):
+            database.set_display_name(user['user_id'], display_name)
+        else:
+            phone = phone.strip()
+            if phone:
+                try:
+                    number = phonenumbers.parse(phone, 'US')
+                except phonenumbers.NumberParseException:
+                    number = None
+                if len(phone) > 50 or number is None or not phonenumbers.is_valid_number(number):
+                    return flask.render_template('my_profile.html', display_name=display_name,
+                                                 phone=phone, phone_error=True), 400
+                number_format = phonenumbers.PhoneNumberFormat.INTERNATIONAL
+                if phonenumbers.region_code_for_number(number) == 'US':
+                    number_format = phonenumbers.PhoneNumberFormat.NATIONAL
+                phone = phonenumbers.format_number(number, number_format)
+            database.update_profile(user['user_id'], display_name, phone or None)
+        flask.flash('Profile updated.')
         return flask.redirect(flask.url_for('my_profile'))
     return flask.render_template('my_profile.html')
 

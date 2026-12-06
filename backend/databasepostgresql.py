@@ -491,7 +491,8 @@ def get_account(user_id):
     with _get_pool().connection() as connection:
         row = connection.execute(
             """
-            SELECT user_id, username, email, display_name, is_admin, auth0_sub, approved, pending
+            SELECT user_id, username, email, display_name, is_admin, auth0_sub, approved, pending,
+                   phone
             FROM accounts WHERE user_id = %s
         """,
             [user_id],
@@ -507,6 +508,7 @@ def get_account(user_id):
         "auth0_sub": row[5],
         "approved": bool(row[6]),
         "pending": bool(row[7]),
+        "phone": row[8],
     }
 
 
@@ -515,6 +517,14 @@ def set_display_name(user_id, display_name):
         connection.execute(
             "UPDATE accounts SET display_name = %s WHERE user_id = %s",
             [display_name, user_id],
+        )
+
+
+def update_profile(user_id, display_name, phone):
+    with _get_pool().connection() as connection:
+        connection.execute(
+            "UPDATE accounts SET display_name = %s, phone = %s WHERE user_id = %s",
+            [display_name, phone, user_id],
         )
 
 
