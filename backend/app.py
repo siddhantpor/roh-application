@@ -13,6 +13,7 @@ import auth
 import checkin
 import communityboard
 import databasepostgresql as database
+import notifications
 import places
 import posters
 import utils
@@ -84,6 +85,7 @@ CSRFProtect(app)
 auth.init(app)
 checkin.init(app)
 communityboard.init(app)
+notifications.init(app)
 utils.init(app)
 
 
@@ -264,8 +266,19 @@ def save_event(event_id=None):
         raise
     if event and event['graphic_public_id'] and event['graphic_public_id'] != public_id:
         posters.delete(event['graphic_public_id'])
+    saved = database.get_event(event_id)
+    if event is None:
+        notifications.new_event(saved)
+    elif _details_changed(event, saved):
+        notifications.event_updated(saved)
     flask.flash('Event saved.')
     return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
+
+
+def _details_changed(before, after):
+    # fixing a typo in the description shouldn't ping everyone who rsvped
+    keys = ('event_date', 'start_time', 'end_time', 'event_locat')
+    return any(before[key] != after[key] for key in keys)
 
 
 def _has_ended(event, now):
@@ -405,6 +418,8 @@ def update_membership(user_id):
         flask.abort(400, 'Choose a valid membership action.')
     if not database.set_membership(user_id, action == 'approve'):
         flask.abort(404, 'No eligible volunteer account was found.')
+    if action == 'approve':
+        notifications.account_approved(user_id)
     flask.flash('Membership approved.' if action == 'approve' else
                 ('Membership declined.' if action == 'decline' else 'Membership access revoked.'))
     return flask.redirect('/admin/members')
@@ -422,6 +437,7 @@ def promote_member(user_id):
 @app.route('/member/events')
 def member_events():
     auth.authenticate_member()
+    notifications.mark_seen_from_query()
     user_id = auth.get_user()['user_id']
     rsvps = database.get_rsvps_for_user(user_id)
 
@@ -467,6 +483,7 @@ def member_rsvp(event_id):
 @app.route('/member/hours')
 def member_hours():
     auth.authenticate_member()
+    notifications.mark_seen_from_query()
     user = auth.get_user()
     user_id = user['user_id']
     start_date = flask.request.args.get('start_date') or '1900-01-01'
