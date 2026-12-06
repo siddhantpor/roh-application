@@ -96,6 +96,20 @@ class WriterTests(unittest.TestCase):
         notifications.hours_reviewed(5, event(), False)
         self.assertEqual(self.written()[2], 'Hours not approved: Beach cleanup')
 
+    def test_new_post_goes_to_every_approved_member(self):
+        notifications.new_post(12, 'December roll call')
+        user_ids, kind, title, body, link, event_id = self.written()
+        self.assertEqual((user_ids, kind, title), ([5, 6, 7], 'new_post', 'New post: December roll call'))
+        self.assertEqual(link, '/community-board#post-12')
+
+    def test_hours_reviewed_is_not_a_strip_line(self):
+        rows = notifications._member_rows({
+            'hours_reviewed': [{'title': 'Hours approved: X', 'link': '/member/hours'}],
+            'new_post': [{'title': 'New post: Roll call', 'link': '/community-board#post-3'}],
+        })
+        self.assertEqual([r['text'] for r in rows], ['New post: Roll call'])
+        self.assertEqual(rows[0]['link'], '/community-board?seen=new_post#post-3')
+
     def test_admin_writers_go_to_admins(self):
         notifications.new_pending_account('Newbie')
         self.assertEqual(self.written()[:2], ([1, 2], 'pending_account'))

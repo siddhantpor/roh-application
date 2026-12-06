@@ -3,6 +3,7 @@ import flask
 import auth
 import checkin
 import databasepostgresql as database
+import notifications
 import posters
 
 REACTIONS = {'thumbs_up': '👍', 'laugh': '😄', 'hooray': '🎉',
@@ -25,6 +26,7 @@ def init(app):
 
 def community_board():
     auth.authenticate_member()
+    notifications.mark_seen_from_query()
     posts = database.get_posts()
     counts = database.get_reaction_counts()
     mine = database.get_user_reactions(auth.get_user()['user_id'])
@@ -106,6 +108,7 @@ def admin_save_post(post_id=None):
                 images.append({'image_url': url, 'public_id': public_id})
             if post is None:
                 post_id = database.add_post(auth.get_user()['user_id'], post_title, body, images)
+                notifications.new_post(post_id, post_title)
             else:
                 deleted_ids = database.update_post(post_id, post_title, body, images,
                     [image['image_id'] for image in removed_images])

@@ -92,10 +92,11 @@ def _admin_rows():
 
 # per member kind: where several of them live, and the wording for several.
 # a single one links to its own row's link (the event page, my hours).
+# hours_reviewed is written too but only shows on the bell page: nothing to go do.
 _MEMBER_KINDS = [
-    ('new_event',      '/member/events?tab=other', '{n} new events'),
-    ('event_updated',  '/member/events',           '{n} events updated'),
-    ('hours_reviewed', '/member/hours',            'Hours reviewed for {n} events'),
+    ('new_event',     '/member/events?tab=other', '{n} new events'),
+    ('event_updated', '/member/events',           '{n} events updated'),
+    ('new_post',      '/community-board',         '{n} new posts'),
 ]
 
 
@@ -109,9 +110,15 @@ def _member_rows(unread_by_kind):
             text, link = items[0]['title'], items[0]['link'] or many_link
         else:
             text, link = plural.format(n=len(items)), many_link
-        joiner = '&' if '?' in link else '?'
-        rows.append({'text': text, 'link': link + joiner + 'seen=' + kind})
+        rows.append({'text': text, 'link': _with_seen(link, kind)})
     return rows
+
+
+def _with_seen(link, kind):
+    # add ?seen=<kind> to the link, keeping any #anchor at the end where browsers want it
+    path, hash_, anchor = link.partition('#')
+    joiner = '&' if '?' in path else '?'
+    return path + joiner + 'seen=' + kind + hash_ + anchor
 
 
 def when_text(created_at):
@@ -182,6 +189,11 @@ def hours_reviewed(user_id, event, approved, hours=None):
         body = 'Contact an admin if you think this is a mistake.'
     _write('hours reviewed', [user_id], 'hours_reviewed', title, body, '/member/hours',
            event['event_id'])
+
+
+def new_post(post_id, post_title):
+    _write('new post', database.get_approved_member_ids(), 'new_post',
+           'New post: ' + post_title, '', '/community-board#post-' + str(post_id))
 
 
 # admins
