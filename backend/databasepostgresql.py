@@ -1003,7 +1003,8 @@ def get_pending_account_names():
         rows = connection.execute(
             """
             SELECT COALESCE(display_name, email) FROM accounts
-            WHERE pending = true ORDER BY user_id DESC
+            WHERE pending = true AND auth0_sub IS NOT NULL
+            ORDER BY user_id DESC
             """
         ).fetchall()
     return [row[0] for row in rows]
