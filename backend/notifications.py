@@ -163,8 +163,8 @@ def new_event(event):
 
 
 def event_updated(event):
-    # only people who said yes care that it moved
-    _write('event updated', database.get_rsvped_user_ids(event['event_id']), 'event_updated',
+    # everyone, not just people who rsvped: someone still deciding wants to know it moved
+    _write('event updated', database.get_approved_member_ids(), 'event_updated',
            'Event updated: ' + event['event_title'], 'Now ' + _when_where(event),
            '/member/events/' + str(event['event_id']), event['event_id'])
 
