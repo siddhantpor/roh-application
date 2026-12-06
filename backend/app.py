@@ -370,6 +370,15 @@ def update_membership(user_id):
     return flask.redirect('/admin/members')
 
 
+@app.route('/admin/members/<int:user_id>/promote', methods=['POST'])
+def promote_member(user_id):
+    auth.authenticate_admin()
+    if not database.promote_member(user_id):
+        flask.abort(404, 'No eligible volunteer account was found.')
+    flask.flash('Volunteer promoted to admin.')
+    return flask.redirect(flask.url_for('members'))
+
+
 @app.route('/member/events')
 def member_events():
     auth.authenticate_member()
