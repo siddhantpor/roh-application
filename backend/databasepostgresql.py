@@ -902,3 +902,166 @@ def toggle_reaction(post_id, user_id, reaction):
             """,
                 [post_id, user_id, reaction],
             )
+
+
+# -----------------------------------------------------------------------
+# Notifications (see migrate_notifications.sql)
+# -----------------------------------------------------------------------
+
+# --- A. the notifications table ---
+
+def add_notifications(user_ids, kind, title, body='', link='', event_id=None):
+    """Write the same notification for every user in user_ids. Returns rows written."""
+    user_ids = list(dict.fromkeys(user_ids))   # drop duplicates, keep order
+    if not user_ids:
+        return 0
+    with _get_pool().connection() as connection:
+        connection.cursor().executemany(
+            """
+            INSERT INTO notifications (user_id, kind, title, body, link, event_id)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            [[user_id, kind, title, body, link, event_id] for user_id in user_ids],
+        )
+    return len(user_ids)
+
+
+def get_notifications(user_id, limit=50):
+    """Newest first, for the /notifications page."""
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT notification_id, kind, title, body, link, created_at, read_at
+            FROM notifications WHERE user_id = %s
+            ORDER BY created_at DESC, notification_id DESC LIMIT %s
+            """,
+            [user_id, limit],
+        ).fetchall()
+    return [
+        {
+            "notification_id": row[0],
+            "kind": row[1],
+            "title": row[2],
+            "body": row[3],
+            "link": row[4],
+            "created_at": row[5],
+            "unread": row[6] is None,
+        }
+        for row in rows
+    ]
+
+
+def count_unread_notifications(user_id):
+    """For the badge on the bell. Runs on every page, hence the partial index."""
+    with _get_pool().connection() as connection:
+        row = connection.execute(
+            "SELECT COUNT(*) FROM notifications WHERE user_id = %s AND read_at IS NULL",
+            [user_id],
+        ).fetchone()
+    return row[0]
+
+
+def get_unread_by_kind(user_id):
+    """For the strip on the events page: {kind: [title, title, ...]}, oldest first."""
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT kind, title FROM notifications
+            WHERE user_id = %s AND read_at IS NULL
+            ORDER BY created_at, notification_id
+            """,
+            [user_id],
+        ).fetchall()
+    by_kind = {}
+    for kind, title in rows:
+        by_kind.setdefault(kind, []).append(title)
+    return by_kind
+
+
+def mark_notifications_read(user_id, kinds=None):
+    """kinds=None marks everything; kinds=['new_event'] marks just that kind."""
+    with _get_pool().connection() as connection:
+        if kinds is None:
+            connection.execute(
+                "UPDATE notifications SET read_at = now() WHERE user_id = %s AND read_at IS NULL",
+                [user_id],
+            )
+        else:
+            connection.execute(
+                """
+                UPDATE notifications SET read_at = now()
+                WHERE user_id = %s AND read_at IS NULL AND kind = ANY(%s)
+                """,
+                [user_id, list(kinds)],
+            )
+
+
+# --- B. live counts for the admin strip (no table, just the current state) ---
+
+def get_pending_account_names():
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT COALESCE(display_name, email) FROM accounts
+            WHERE pending = true ORDER BY user_id DESC
+            """
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def get_checkouts_to_review():
+    """Members who have checked out but whose hours aren't fully approved yet.
+    Same join as get_pending_hours_event_ids, but per person."""
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT COALESCE(a.display_name, a.email), e.event_title
+            FROM attendance c
+            JOIN attendance o ON o.user_id = c.user_id AND o.event_id = c.event_id
+                              AND o.is_checkin = false
+            JOIN accounts a ON a.user_id = c.user_id
+            JOIN events e ON e.event_id = c.event_id
+            WHERE c.is_checkin = true
+              AND (c.approved IS NOT TRUE OR o.approved IS NOT TRUE)
+            ORDER BY o.time DESC
+            """
+        ).fetchall()
+    return [{"name": row[0], "event_title": row[1]} for row in rows]
+
+
+# --- C. who gets a notification ---
+
+def get_admin_ids():
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            "SELECT user_id FROM accounts WHERE is_admin = true AND auth0_sub IS NOT NULL"
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def get_approved_member_ids():
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT user_id FROM accounts
+            WHERE approved = true AND is_admin IS NOT TRUE AND auth0_sub IS NOT NULL
+            """
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def get_rsvped_user_ids(event_id):
+    """Approved members whose latest RSVP click for this event was yes.
+    Same DISTINCT ON trick as the attending count in get_event."""
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT latest.user_id FROM
+                (SELECT DISTINCT ON (user_id) user_id, accepted FROM rsvps
+                 WHERE event_id = %s ORDER BY user_id, time DESC) latest
+            JOIN accounts a ON a.user_id = latest.user_id
+            WHERE latest.accepted = true AND a.approved = true
+            """,
+            [event_id],
+        ).fetchall()
+    return [row[0] for row in rows]
