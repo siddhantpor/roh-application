@@ -11,7 +11,6 @@
     <div class="header-row">
       <h1>Manage Members</h1>
     </div>
-    <p>Approve verified accounts to join the organization. Approved volunteers can be promoted to admin. Revoking access keeps their records.</p>
 
     <label class="create-event-card member-search">
       <strong>Find a member</strong>
@@ -49,11 +48,10 @@
                       {% endif %}
                     </form>
                     {% if member.approved %}
-                      <form action="{{ url_for('promote_member', user_id=member.user_id) }}" method="post"
-                            onsubmit="return confirm('Grant this volunteer full admin access?')">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="button button-shadow">Promote to admin</button>
-                      </form>
+                      <button type="button" class="button button-shadow promote-member-button"
+                              aria-haspopup="dialog" aria-controls="promote-member-dialog"
+                              data-action="{{ url_for('promote_member', user_id=member.user_id) }}"
+                              data-member="{{ member.name ~ ' (' ~ member.email ~ ')' if member.name and member.email else member.name or member.email }}">Promote to admin</button>
                     {% endif %}
                   {% endif %}
                 </td>
@@ -68,8 +66,39 @@
       <p>No accounts yet.</p>
     {% endfor %}
   </main>
+  <dialog class="board-dialog" id="promote-member-dialog"
+          aria-labelledby="promote-member-title" aria-describedby="promote-member-description">
+    <form method="dialog" class="board-dialog-header">
+      <p class="header-bold" id="promote-member-title">Promote to admin?</p>
+      <button class="button square-button" aria-label="Close">X</button>
+    </form>
+    <form method="post" id="promote-member-form" class="confirm-dialog-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p id="promote-member-description">This will give <strong id="promote-member-name"></strong> full admin access, including the ability to manage members, events, and volunteer hours.</p>
+      <div class="confirm-dialog-buttons">
+        <button type="submit" formmethod="dialog" formnovalidate autofocus class="button button-shadow">Cancel</button>
+        <button type="submit" class="button button-shadow button-yellow">Promote to admin</button>
+      </div>
+    </form>
+  </dialog>
   {% include 'footer.html' %}
   <script>
+    const promoteDialog = document.getElementById('promote-member-dialog');
+    const promoteForm = document.getElementById('promote-member-form');
+    const promoteName = document.getElementById('promote-member-name');
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('.promote-member-button');
+      if (!button) return;
+      promoteForm.action = button.dataset.action;
+      promoteName.textContent = button.dataset.member;
+      promoteDialog.showModal();
+    });
+
+    promoteDialog.addEventListener('click', (event) => {
+      if (event.target === promoteDialog) promoteDialog.close();
+    });
+
     // filter the lists as you type. groups with no matches get hidden.
     (function () {
       var box = document.getElementById('member-search');
