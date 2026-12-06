@@ -86,14 +86,21 @@ def admin_save_post(post_id=None):
         existing_images = post['images'] if post else []
         removed_images = [image for image in existing_images if str(image['image_id']) in removed_ids]
         remaining_images = [image for image in existing_images if str(image['image_id']) not in removed_ids]
+        values = {'post_title': post_title, 'body': body, 'remove_images': removed_ids}
         errors = _validate_post(post_title, body, files or remaining_images)
+        max_images = flask.current_app.config['POST_MAX_IMAGES']
+        if files and len(files) + len(remaining_images) > max_images:
+            errors['images'] = f'Keep at most {max_images} images per post, including existing images.'
         if errors:
-            values = {'post_title': post_title, 'body': body, 'remove_images': removed_ids}
             return flask.render_template('community-board/admin/create_post.html', post=post,
                                          values=values, errors=errors), 400
         images = []
         deleted_ids = []
         try:
+            upload_mb = flask.current_app.config['POST_UPLOAD_MAX_MB']
+            total_size = sum(posters.check_image_size(file) for file in files)
+            if total_size > upload_mb * posters.MIB:
+                raise posters.ImageValidationError(f'New images must total {upload_mb} MB or less per upload.')
             for file in files:
                 url, public_id = posters.upload(file, folder='roh/posts')
                 images.append({'image_url': url, 'public_id': public_id})
@@ -102,9 +109,14 @@ def admin_save_post(post_id=None):
             else:
                 deleted_ids = database.update_post(post_id, post_title, body, images,
                     [image['image_id'] for image in removed_images])
-        except Exception:
+        except Exception as error:
             for image in images:
                 posters.delete(image['public_id'])
+            if isinstance(error, (posters.ImageValidationError, posters.ImageUploadError,
+                                  database.PostImageLimitError)):
+                status = 502 if isinstance(error, posters.ImageUploadError) else 400
+                return flask.render_template('community-board/admin/create_post.html', post=post,
+                                             values=values, errors={'images': str(error)}), status
             raise
         for public_id in deleted_ids:
             posters.delete(public_id)

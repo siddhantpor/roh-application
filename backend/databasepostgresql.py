@@ -771,6 +771,10 @@ def _get_post_images(connection, post_id=None):
     return images
 
 
+class PostImageLimitError(ValueError):
+    pass
+
+
 def update_post(post_id, post_title, body, images=(), removed_image_ids=()):
     with _get_pool().connection() as connection:
         connection.execute(
@@ -790,10 +794,13 @@ def update_post(post_id, post_title, body, images=(), removed_image_ids=()):
                 [post_id, list(removed_image_ids)],
             ).fetchall()
         if images:
-            position = connection.execute(
-                "SELECT COALESCE(MAX(position), -1) + 1 FROM post_images WHERE post_id = %s",
+            image_count, position = connection.execute(
+                "SELECT COUNT(*), COALESCE(MAX(position), -1) + 1 FROM post_images WHERE post_id = %s",
                 [post_id],
-            ).fetchone()[0]
+            ).fetchone()
+            max_images = current_app.config["POST_MAX_IMAGES"]
+            if image_count + len(images) > max_images:
+                raise PostImageLimitError(f"This post now has too many images. Reopen it and keep at most {max_images}.")
             for offset, image in enumerate(images):
                 connection.execute(
                     """

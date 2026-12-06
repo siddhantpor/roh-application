@@ -530,6 +530,11 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   margin-bottom: 8px;
 }
 
+.post-image-filename {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
 .post-image-button {
   min-height: 44px;
   cursor: pointer;
