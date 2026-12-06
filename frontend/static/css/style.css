@@ -414,6 +414,11 @@ input, textarea {
   min-width: 0;
 }
 
+.create-event-card input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .create-event-card input[type="file"] {
   height: auto;
   padding: 8px 10px;
