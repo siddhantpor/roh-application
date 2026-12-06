@@ -425,7 +425,7 @@ input, textarea {
 }
 .site-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .site-brand img { display: block; object-fit: contain; }
-.site-nav { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.site-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; }
 .site-nav-button { min-height: 40px; border: 1px solid rgb(0 0 0 / 0.1); }
 .site-nav-button:hover { background: var(--yellow); }
 
