@@ -411,6 +411,7 @@ input, textarea {
 
 .create-event-card-row > .create-event-card {
   flex: 1;
+  min-width: 0;
 }
 
 .create-event-card input[type="file"] {
