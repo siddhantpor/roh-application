@@ -1,0 +1,12 @@
+{# Lets the site be saved to a phone's home screen as an app. Included in every page's <head>. #}
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<meta name="theme-color" content="#fcf880">
+<meta name="apple-mobile-web-app-title" content="Rays of Hope">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
+</script>
