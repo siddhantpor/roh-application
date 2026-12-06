@@ -478,6 +478,7 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   /* Phone sizes. The Figma sizes (9-12px) are too small to read on a
      phone, so bump the text in event cards and the buttons around them.
      Desktop keeps the Figma sizes. */
+  .create-event-card-row { flex-direction: column; }
   .event-card .label { font-size: 14px; }
   .event-card .caption { font-size: 13px; }
   .event-card .subtext { font-size: 14px; }
