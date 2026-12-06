@@ -11,7 +11,7 @@
     <div class="header-row">
       <h1>Manage Members</h1>
     </div>
-    <p>Approve verified accounts to join the organization. Revoking access keeps their records.</p>
+    <p>Approve verified accounts to join the organization. Approved volunteers can be promoted to admin. Revoking access keeps their records.</p>
 
     <label class="create-event-card member-search">
       <strong>Find a member</strong>
@@ -48,6 +48,13 @@
                         {% if member.pending %}<button name="action" value="decline">Reject</button>{% endif %}
                       {% endif %}
                     </form>
+                    {% if member.approved %}
+                      <form action="{{ url_for('promote_member', user_id=member.user_id) }}" method="post"
+                            onsubmit="return confirm('Grant this volunteer full admin access?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="button button-shadow">Promote to admin</button>
+                      </form>
+                    {% endif %}
                   {% endif %}
                 </td>
               </tr>

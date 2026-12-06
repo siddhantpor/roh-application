@@ -688,6 +688,19 @@ def set_membership(user_id, approved):
         return cursor.rowcount == 1
 
 
+def promote_member(user_id):
+    with _get_pool().connection() as connection:
+        cursor = connection.execute(
+            """
+            UPDATE accounts SET is_admin = TRUE
+            WHERE user_id = %s AND is_admin IS NOT TRUE
+              AND approved IS TRUE AND auth0_sub IS NOT NULL
+        """,
+            [user_id],
+        )
+        return cursor.rowcount == 1
+
+
 def get_posts():
     with _get_pool().connection() as connection:
         rows = connection.execute("""
