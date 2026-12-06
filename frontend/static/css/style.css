@@ -412,11 +412,13 @@ input, textarea {
 .create-event-card-row > .create-event-card {
   flex: 1;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .create-event-card input[type="date"] {
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
 }
 
 .create-event-card input[type="file"] {
