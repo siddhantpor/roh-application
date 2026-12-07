@@ -426,7 +426,7 @@ def member_events():
     rsvps = database.get_rsvps_for_user(user_id)
 
     registered_events, other_events = [], []
-    for event in database.get_events(start_date=datetime.date.today()):
+    for event in database.get_events(start_date=checkin.today()):
         event['rsvp'] = rsvps.get(event['event_id'])
         event['checkin'] = checkin.card_state(user_id, event['event_id'])
         (registered_events if event['rsvp'] is True else other_events).append(event)
@@ -470,7 +470,7 @@ def member_hours():
     user = auth.get_user()
     user_id = user['user_id']
     start_date = flask.request.args.get('start_date') or '1900-01-01'
-    end_date = flask.request.args.get('end_date') or datetime.date.today()
+    end_date = flask.request.args.get('end_date') or checkin.today()
     attendance = database.get_hours(user_id, start_date, end_date)
     total_hours = sum(event['hours'] or 0 for event in attendance)
     total_events = len(attendance)
@@ -491,7 +491,7 @@ def member_hours_pdf():
 
     user = auth.get_user()
     start_date = flask.request.args.get('start_date') or '1900-01-01'
-    end_date = flask.request.args.get('end_date') or datetime.date.today()
+    end_date = flask.request.args.get('end_date') or checkin.today()
 
     attendance = database.get_hours(
         user['user_id'], start_date, end_date
