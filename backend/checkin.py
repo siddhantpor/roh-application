@@ -582,3 +582,7 @@ def _format_event_when(event):
         except ValueError:
             pass
     return text
+
+#-----------------------------------------------------------------------
+def today():
+    return datetime.datetime.now(LOCAL_TIMEZONE).date()
