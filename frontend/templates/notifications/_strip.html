@@ -1,0 +1,10 @@
+{# Unread lines at the top of the events page. Expects `strip_rows`: a short list of
+   {text, link}, already grouped by kind (see inapp.strip_rows). Empty list = nothing shown. #}
+{% if strip_rows %}
+  <nav class="strip" aria-label="New">
+    {% for row in strip_rows %}
+      <a class="strip-row" href="{{ row.link }}">{{ row.text }}<span class="strip-arrow" aria-hidden="true">&rarr;</span></a>
+    {% endfor %}
+    <a class="strip-all" href="/notifications">See all notifications</a>
+  </nav>
+{% endif %}

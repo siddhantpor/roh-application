@@ -6,6 +6,7 @@ import phonenumbers
 from authlib.integrations.flask_client import OAuth, OAuthError
 
 import databasepostgresql as database
+import notifications
 
 oauth = OAuth()
 
@@ -150,7 +151,10 @@ def profile():
         display_name = flask.request.form['display_name'].strip()
         if not display_name or len(display_name) > 100:
             return flask.redirect(flask.url_for('profile'))
+        first_time = not user['display_name']
         database.set_display_name(user['user_id'], display_name)
+        if first_time and user['pending']:
+            notifications.new_pending_account(display_name)
         return flask.redirect('/')
     return flask.render_template('profile.html', display_name=user['display_name'] or '')
 

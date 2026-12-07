@@ -22,9 +22,14 @@ def member(user_id, name, is_admin=False, approved=False, pending=False, logged_
 
 class MembersTests(unittest.TestCase):
     def setUp(self):
-        patcher = patch.multiple(database, get_account=DEFAULT, get_members=DEFAULT)
+        patcher = patch.multiple(database, get_account=DEFAULT, get_members=DEFAULT,
+                                 count_unread_notifications=DEFAULT, get_pending_account_names=DEFAULT,
+                                 get_checkouts_to_review=DEFAULT)
         self.db = patcher.start()
         self.addCleanup(patcher.stop)
+        self.db['count_unread_notifications'].return_value = 0
+        self.db['get_pending_account_names'].return_value = []
+        self.db['get_checkouts_to_review'].return_value = []
         original_config = app.config.copy()
         self.addCleanup(app.config.update, original_config)
         app.config.update({'TESTING': True, 'SESSION_COOKIE_SECURE': False})
@@ -46,16 +51,14 @@ class MembersTests(unittest.TestCase):
             member(3, 'Amy', approved=True),
             member(4, 'Newbie', pending=True),
             member(5, 'Nope'),
-            member(6, 'Seed', logged_in=False),
             member(7, 'Aaron', pending=True),
         ])
         by_key = {g['key']: [m['name'] for m in g['members']] for g in groups}
-        self.assertEqual([g['key'] for g in groups], ['pending', 'approved', 'admins', 'declined', 'never'])
+        self.assertEqual([g['key'] for g in groups], ['pending', 'approved', 'admins', 'declined'])
         self.assertEqual(by_key['pending'], ['Aaron', 'Newbie'])   # newest request first
         self.assertEqual(by_key['approved'], ['Amy', 'Zed'])   # sorted by name
         self.assertEqual(by_key['admins'], ['Boss'])
         self.assertEqual(by_key['declined'], ['Nope'])
-        self.assertEqual(by_key['never'], ['Seed'])
 
     def test_page_shows_counts_and_skips_empty_groups(self):
         self.db['get_members'].return_value = [

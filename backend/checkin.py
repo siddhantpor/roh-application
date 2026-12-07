@@ -20,6 +20,7 @@ from pathlib import Path
 import flask
 import auth
 import databasepostgresql as database
+import notifications
 
 #-----------------------------------------------------------------------
 # Design choices (see README.md, "Design choices")
@@ -188,6 +189,8 @@ def handle_member_checkout(event_id):
             msg = 'You already checked out of this event.'
         else:
             msg = ''
+            user = auth.get_user()
+            notifications.hours_to_review(user['display_name'] or user['email'], event)
 
     return _redirect_after_member_post(event_id, msg)
 
@@ -287,6 +290,7 @@ def handle_admin_approve(event_id):
     else:
         database.update_attendance(record['user_id'], event_id,
             record['checkin_time'], record['checkout_time'], True)
+        notifications.hours_reviewed(record['user_id'], event, True, record['hours'])
         msg = f'Approved {record["display_name"]}'
 
     return flask.redirect(
@@ -312,6 +316,7 @@ def handle_admin_approve_all(event_id):
             continue
         database.update_attendance(record['user_id'], event_id,
             record['checkin_time'], record['checkout_time'], True)
+        notifications.hours_reviewed(record['user_id'], event, True, record['hours'])
         count += 1
 
     msg = f'Approved {count} entries'
@@ -367,6 +372,7 @@ def handle_admin_edit_hours(event_id, user_id):
     if action == 'reject':
         # Delete both records; the member can check in again.
         database.update_attendance(user_id, event_id, None, None, False)
+        notifications.hours_reviewed(user_id, event, False)
         msg = f'Rejected {record["display_name"]}\'s entry'
         return flask.redirect(
             flask.url_for('admin_hours', event_id=event_id, msg=msg))
@@ -389,6 +395,8 @@ def handle_admin_edit_hours(event_id, user_id):
     else:
         database.update_attendance(user_id, event_id,
             checkin_time, checkout_time, True)
+        notifications.hours_reviewed(user_id, event, True,
+            _hours_between(checkin_time, checkout_time))
         msg = f'Saved and approved {record["display_name"]}'
         return flask.redirect(
             flask.url_for('admin_hours', event_id=event_id, msg=msg))

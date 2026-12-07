@@ -12,6 +12,7 @@ with patch.dict(os.environ, {
     from app import app
 from authlib.integrations.flask_client import OAuthError
 import auth
+import databasepostgresql as database
 
 
 class CallbackTests(unittest.TestCase):
@@ -20,6 +21,9 @@ class CallbackTests(unittest.TestCase):
         self.addCleanup(app.config.update, original_config)
         app.config.update({'TESTING': True, 'SESSION_COOKIE_SECURE': False})
         self.client = app.test_client()
+        patcher = patch.object(database, 'count_unread_notifications', return_value=0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_unverified_email_gets_friendly_page(self):
         token = {'userinfo': {'sub': 'auth0|1', 'email': 'new@example.com',
