@@ -87,6 +87,14 @@ communityboard.init(app)
 utils.init(app)
 
 
+@app.route('/sw.js')
+def service_worker():
+    # must be served from the site root so it can control every page, not just /static/
+    response = flask.send_from_directory(app.static_folder, 'sw.js')
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
+
+
 @app.route('/')
 @app.route('/index')
 def index():
