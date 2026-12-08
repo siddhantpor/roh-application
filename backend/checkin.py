@@ -345,9 +345,12 @@ def admin_edit_hours(event_id, user_id):
     if msg is None:
         msg = ''
 
+    values = {'checkin_time': record['checkin_input'],
+        'checkout_time': record['checkout_input'], 'reason': ''}
     html_code = flask.render_template('check-in/admin/edit_hours.html',
         username=username, event=event,
-        event_when=_format_event_when(event), record=record, msg=msg)
+        event_when=_format_event_when(event), record=record, msg=msg,
+        values=values, errors={})
     response = flask.make_response(html_code)
     return response
 
@@ -377,32 +380,48 @@ def handle_admin_edit_hours(event_id, user_id):
         return flask.redirect(
             flask.url_for('admin_hours', event_id=event_id, msg=msg))
 
-    checkin_local = flask.request.form.get('checkin_time')
-    checkout_local = flask.request.form.get('checkout_time')
-    reason = flask.request.form.get('reason')   # TODO: not stored yet
+    values = {key: flask.request.form.get(key, '').strip()
+        for key in ('checkin_time', 'checkout_time', 'reason')}
+    errors = _validate_edit_hours(values)
+    if errors:
+        _add_display_fields(record)
+        html_code = flask.render_template('check-in/admin/edit_hours.html',
+            username=auth.get_username(), event=event,
+            event_when=_format_event_when(event), record=record, msg='',
+            values=values, errors=errors)
+        return flask.make_response(html_code, 400)
 
-    checkin_time = _to_utc(checkin_local)
-    checkout_time = _to_utc(checkout_local)
+    checkin_time = _to_utc(values['checkin_time'])
+    checkout_time = _to_utc(values['checkout_time'])
+    database.update_attendance(user_id, event_id,
+        checkin_time, checkout_time, True)
+    notifications.hours_reviewed(user_id, event, True,
+        _hours_between(checkin_time, checkout_time))
+    msg = f'Saved and approved {record["display_name"]}'
+    return flask.redirect(
+        flask.url_for('admin_hours', event_id=event_id, msg=msg))
 
-    if checkin_time is None:
-        msg = 'Enter a valid check-in time.'
-    elif checkout_time is None:
-        msg = 'Enter a valid check-out time.'
-    elif checkout_time < checkin_time:
-        msg = 'Check-out is before check-in.'
-    elif (reason is None) or (reason.strip() == ''):
-        msg = 'Enter a reason for the change.'
-    else:
-        database.update_attendance(user_id, event_id,
-            checkin_time, checkout_time, True)
-        notifications.hours_reviewed(user_id, event, True,
-            _hours_between(checkin_time, checkout_time))
-        msg = f'Saved and approved {record["display_name"]}'
-        return flask.redirect(
-            flask.url_for('admin_hours', event_id=event_id, msg=msg))
+#-----------------------------------------------------------------------
 
-    return flask.redirect(flask.url_for('admin_edit_hours',
-        event_id=event_id, user_id=user_id, msg=msg))
+def _validate_edit_hours(values):
+    errors = {}
+    times = {}
+    for key, missing_msg, invalid_msg in (
+            ('checkin_time', 'Select a check-in time.',
+                'Enter a valid check-in time.'),
+            ('checkout_time', 'Select a check-out time.',
+                'Enter a valid check-out time.')):
+        if values[key] == '':
+            errors[key] = missing_msg
+            continue
+        utc_text = _to_utc(values[key])
+        if utc_text is None:
+            errors[key] = invalid_msg
+        else:
+            times[key] = utc_text
+    if (len(times) == 2) and (times['checkout_time'] <= times['checkin_time']):
+        errors['checkout_time'] = 'Check-out must be after check-in.'
+    return errors
 
 #-----------------------------------------------------------------------
 # Helpers

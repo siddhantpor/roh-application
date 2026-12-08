@@ -22,7 +22,7 @@
     {% endif %}
 
     <!-- Use post instead of get for security. -->
-    <form action="/admin/events/{{ event.event_id }}/hours/{{ record.user_id }}/handleedit" method="post">
+    <form id="edit-hours-form" action="/admin/events/{{ event.event_id }}/hours/{{ record.user_id }}/handleedit" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="field-card">
@@ -37,13 +37,13 @@
 
       <div class="field-card">
         <label>Check-in</label>
-        <input type="datetime-local" name="checkin_time"
-               value="{{ record.checkin_input }}" required>
+        <input type="datetime-local" name="checkin_time" id="checkin-time"
+               value="{{ values.checkin_time }}" required>
       </div>
       <div class="field-card">
         <label>Check-out</label>
-        <input type="datetime-local" name="checkout_time"
-               value="{{ record.checkout_input }}" required>
+        <input type="datetime-local" name="checkout_time" id="checkout-time"
+               value="{{ values.checkout_time }}" required>
       </div>
 
       <div class="field-card">
@@ -52,18 +52,42 @@
       </div>
 
       <div class="field-card">
-        <label>Reason for change <span class="text-red">*</span></label>
+        <label>Reason for Change <span class="text-red">*</span></label>
         <textarea name="reason" required pattern=".*\S.*"
-                  placeholder="e.g. Forgot to check out, left at 6:15."></textarea>
+                  placeholder="e.g. Forgot to check out, left at 6:15.">{{ values.reason }}</textarea>
       </div>
 
       <button type="submit" name="action" value="save"
               class="button button-green wide-button">Save &amp; Approve</button>
       <button type="submit" name="action" value="reject" formnovalidate
-              class="button button-red wide-button">Reject entry</button>
+              class="button button-red wide-button">Reject Entry</button>
     </form>
 
     </main>
     {% include 'footer.html' %}
+    <script>
+      (function () {
+        var form = document.getElementById('edit-hours-form');
+        var checkinTime = document.getElementById('checkin-time');
+        var checkoutTime = document.getElementById('checkout-time');
+        var serverErrors = {{ errors | tojson }};
+
+        function validate() {
+          checkoutTime.setCustomValidity(checkinTime.value && checkoutTime.value
+            && checkoutTime.value <= checkinTime.value ? 'Check-out must be after check-in.' : '');
+        }
+
+        form.addEventListener('input', function (event) {
+          event.target.setCustomValidity('');
+          validate();
+        });
+
+        Object.keys(serverErrors).forEach(function (name) {
+          var field = form.elements[name];
+          if (field) field.setCustomValidity(serverErrors[name]);
+        });
+        if (Object.keys(serverErrors).length) form.reportValidity();
+      })();
+    </script>
   </body>
 </html>

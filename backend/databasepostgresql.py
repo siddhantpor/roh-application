@@ -41,7 +41,7 @@ def get_event(event_id):
                          JOIN accounts a ON a.user_id = latest.user_id
                          WHERE latest.accepted = true AND a.approved = true
                            AND a.is_admin IS NOT TRUE),
-                       e.event_lat, e.event_lng
+                       e.event_lat, e.event_lng, e.cert_descrip
                 FROM events e WHERE e.event_id = %s
                 """,
                 [event_id],
@@ -65,6 +65,7 @@ def get_event(event_id):
                 "attending": row[11],
                 "event_lat": row[12],
                 "event_lng": row[13],
+                "cert_description": row[14],
             }
 
 
