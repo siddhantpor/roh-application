@@ -7,11 +7,12 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault('APP_SECRET_KEY', 'mock-secret-key')
-os.environ.setdefault('DATABASE_URL', 'mock/database/url')
+os.environ['APP_SECRET_KEY'] = 'mock-secret-key'
+os.environ['DATABASE_URL'] = 'mock/database/url'
 
 import app as roh
 import databasepostgresql as database
+import notifications
 
 ADMIN = {'user_id': 1, 'display_name': 'Alice', 'is_admin': True,
          'approved': True, 'auth0_sub': 'auth0|mock_admin'}
@@ -27,6 +28,9 @@ class MockDatabase:
         self.accounts = {u['user_id']: u for u in (ADMIN, MEMBER, PENDING)}
         self.posts = {}
         self.curr_post_id = 0
+        self.reaction_counts = {}
+        self.user_reactions = {}
+        self.reactors = {}
 
     def get_account(self, user_id):
         return dict(self.accounts[user_id])
@@ -60,12 +64,14 @@ class MockDatabase:
         if self.posts.pop(post_id, None) is None: return None
         return []
 
-    def get_reaction_counts(self, post_id=None): # TODO
-        return {}
+    def get_reaction_counts(self, post_id=None):
+        return self.reaction_counts
 
-    def get_user_reactions(self, user_id): # TODO
-        return {}
+    def get_user_reactions(self, user_id):
+        return self.user_reactions.get(user_id, {})
 
+    def get_reactors(self, post_id):
+        return self.reactors.get(post_id, [])
 
 class TestCommunityBoard(unittest.TestCase):
 
@@ -79,11 +85,19 @@ class TestCommunityBoard(unittest.TestCase):
 
     def setUp(self):
         self.db = MockDatabase()
+        self.toggle_reaction = mock.Mock()
         self.patches = [
+            mock.patch.object(database, '_get_pool', mock.Mock(
+                side_effect=RuntimeError('Do not use the production database for tests.'))),
+            mock.patch.object(database, 'count_unread_notifications', mock.Mock(return_value=0)),
+            mock.patch.object(notifications, 'strip_rows', mock.Mock(return_value=[])),
+            mock.patch.object(notifications, 'new_post', mock.Mock()),
+            mock.patch.object(database, 'toggle_reaction', self.toggle_reaction)]
+        self.patches += [
             mock.patch.object(database, name, getattr(self.db, name))
             for name in ('get_account', 'add_post', 'update_post', 'get_post',
                          'get_posts', 'delete_post', 'get_reaction_counts',
-                         'get_user_reactions')]
+                         'get_user_reactions', 'get_reactors')]
         for patch in self.patches:
             patch.start()
         self.client = roh.app.test_client()
@@ -106,6 +120,10 @@ class TestCommunityBoard(unittest.TestCase):
     def edit(self, title, body):
         return self.client.post(f'/admin/community-board/{self.post_id}/edit',
                                 data={'post_title': title, 'body': body})
+
+    def react(self, reaction, post_id=None, **data):
+        return self.client.post(f'/community-board/{post_id or self.post_id}/react',
+                                data=dict(reaction=reaction, **data))
 
     def test_logged_out_permissions(self):
         response = self.client.get('/community-board')
@@ -261,6 +279,69 @@ class TestCommunityBoard(unittest.TestCase):
         self.assertEqual(self.client.post(
             '/admin/community-board/999999999/delete').status_code, 404)
 
+    def test_react(self):
+        self.login(MEMBER)
+        response = self.react('thumbs_up')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(f'/community-board#post-{self.post_id}', response.headers['Location'])
+        self.toggle_reaction.assert_called_once_with(self.post_id, MEMBER['user_id'],
+                                                     'thumbs_up')
+
+    def test_reactions_display(self):
+        self.db.reaction_counts = {self.post_id: {'heart': 1, 'rocket': 2, 'laugh': 0}}
+        self.db.user_reactions = {MEMBER['user_id']: {self.post_id: 'rocket'}}
+        self.login(MEMBER)
+        html = self.client.get('/community-board').get_data(as_text=True)
+        self.assertIn('class="reaction-pill ">❤️ 1</button>', html)
+        self.assertIn('class="reaction-pill mine">🚀 2</button>', html)
+        self.assertNotIn('😄 0', html)
+        self.assertLess(html.index('❤️ 1'), html.index('🚀 2'))
+
+    def test_react_error_handling(self):
+        self.login(MEMBER)
+        for reaction in ('', 'thumbsup', 'THUMBS_UP', 'sad', '👍'):
+            self.assertEqual(self.react(reaction).status_code, 400)
+        self.assertEqual(self.client.post(
+            f'/community-board/{self.post_id}/react').status_code, 400)
+        self.assertEqual(self.react('heart', post_id=999999999).status_code, 404)
+        self.assertEqual(self.client.get(
+            f'/community-board/{self.post_id}/react').status_code, 405)
+        self.toggle_reaction.assert_not_called()
+
+    def test_react_permissions(self):
+        response = self.react('heart')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login', response.headers['Location'])
+
+        self.login(PENDING)
+        self.assertEqual(self.react('heart').status_code, 403)
+        self.toggle_reaction.assert_not_called()
+
+    def test_view_reactions(self):
+        reactions_url = f'/admin/community-board/{self.post_id}/reactions'
+        reacted_at = datetime.datetime(2026, 12, 1, 0, 0, tzinfo=datetime.timezone.utc)
+        self.db.reaction_counts = {self.post_id: {'heart': 1, 'rocket': 1}}
+        self.db.reactors = {self.post_id: [
+            {'name': 'Alice', 'reaction': 'heart', 'reacted_at': reacted_at},
+            {'name': 'Bob', 'reaction': 'rocket', 'reacted_at': reacted_at}]}
+        self.db.add_post(ADMIN['user_id'], 'Post w/ No Reactions', 'Body')
+
+        self.login(MEMBER)
+        html = self.client.get('/community-board').get_data(as_text=True)
+        self.assertNotIn('View Reactions', html)
+        self.assertEqual(self.client.get(reactions_url).status_code, 403)
+
+        self.login(ADMIN)
+        html = self.client.get('/community-board').get_data(as_text=True)
+        self.assertEqual(html.count('View Reactions'), 1)
+
+        response = self.client.get(reactions_url)
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('Alice', html)
+        self.assertIn('Bob', html)
+        self.assertIn('❤️', html)
+        self.assertIn('🚀', html)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2, module='testcommunityboard')
