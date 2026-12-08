@@ -210,6 +210,7 @@ def admin_edit_event(event_id):
     values = {'date': event['event_date'], 'title': event['event_title'],
               'start_time': event['start_time'], 'end_time': event['end_time'],
               'location': event['event_locat'], 'description': event['event_descrip'],
+              'cert_description': event['cert_description'],
               'lat': event.get('event_lat'), 'lng': event.get('event_lng')}
     return flask.render_template('event-management/admin/create_event.html', event=event,
                                  values=values, errors={})
@@ -320,7 +321,8 @@ def _validate_event(form):
         errors['location'] = 'Enter an event location.'
 
     limits = {'title': ('Event title', 200), 'location': ('Location', 300),
-              'description': ('Description', 10000)}
+              'description': ('Description', 10000),
+              'cert_description': ('Certificate description', 10000)}
     for key, (label, limit) in limits.items():
         if len(form[key]) > limit:
             errors[key] = f'{label} must be {limit:,} characters or fewer.'
