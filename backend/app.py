@@ -148,7 +148,7 @@ def admin_volunteer_hours():
         if user_id not in members:
             members[user_id] = {
                 'user_id': user_id,
-                'name': record['display_name'] or record['email'],
+                'name': (record['display_name'] or '').strip() or 'Member',
                 'email': record['email'], 'events': 0,
                 'approved_hours': 0, 'pending_hours': 0,
                 'missing_checkouts': 0,

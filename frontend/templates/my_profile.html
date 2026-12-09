@@ -16,7 +16,7 @@
         Name
         <input name="display_name" type="text"
                value="{{ display_name|default(current_user.display_name or '') }}" autocomplete="name"
-               maxlength="100" pattern=".*\S.*" title="Name can't be blank." required>
+               pattern=".*\S.*" title="Name can't be blank." required>
       </label>
       <label class="create-event-card">
         Phone number

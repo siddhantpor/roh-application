@@ -64,7 +64,6 @@
               <tr>
                 <td>
                   <a href="/admin/hours/{{ member.user_id }}?start_date={{ (start_date or '') | urlencode }}&amp;end_date={{ (end_date or '') | urlencode }}&amp;search={{ search | urlencode }}">{{ member.name }}</a>
-                  <br>{{ member.email }}
                 </td>
                 <td>{{ member.events }}</td>
                 <td>{{ member.approved_hours | round(2) }}</td>
