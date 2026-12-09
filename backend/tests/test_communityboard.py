@@ -344,4 +344,4 @@ class TestCommunityBoard(unittest.TestCase):
         self.assertIn('🚀', html)
 
 if __name__ == '__main__':
-    unittest.main(verbosity=2, module='testcommunityboard')
+    unittest.main(verbosity=2, module='test_communityboard')
