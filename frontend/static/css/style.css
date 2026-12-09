@@ -462,6 +462,7 @@ input, textarea {
 .site-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; }
 .site-nav-button { min-height: 40px; border: 1px solid rgb(0 0 0 / 0.1); }
 .site-nav-button:hover { background: var(--yellow); }
+.site-menu-toggle { display: none; }
 
 /* Authentication screens */
 .content { max-width: 960px; margin: 32px auto; padding: 0 16px; }
@@ -482,7 +483,22 @@ input, textarea {
 .table-scroll { overflow-x: auto; }
 th, td { padding: 10px; text-align: left; vertical-align: top; }
 @media (max-width: 640px) {
-  .site-header { flex-wrap: wrap; }
+  .site-header { position: relative; }
+  .site-menu-toggle {
+    display: inline-flex; align-items: center; justify-content: center; position: relative;
+    margin-left: auto; width: 44px; height: 44px; padding: 0; cursor: pointer;
+    border: 1px solid rgb(0 0 0 / 0.1); border-radius: 10px; background: var(--white); color: var(--black);
+  }
+  .site-menu-toggle:hover, .menu-open .site-menu-toggle { background: var(--yellow); }
+  .site-menu-toggle .bell-badge { min-width: 12px; height: 12px; padding: 0; top: -4px; right: -4px; }
+  .site-nav {
+    display: none; position: absolute; top: 100%; right: 16px; z-index: 100;
+    flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px;
+    min-width: 200px; margin: 0; padding: 12px;
+    background: var(--white); border: 1px solid rgb(0 0 0 / 0.1); border-radius: 12px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+  }
+  .menu-open .site-nav { display: flex; }
 
   /* Phone sizes. The Figma sizes (9-12px) are too small to read on a
      phone, so bump the text in event cards and the buttons around them.
@@ -605,6 +621,7 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   border: none;
   border-radius: 8px;
   background: none;
+  color: var(--black);
   font-size: 22px;
 }
 
@@ -625,6 +642,8 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   border: 1px solid rgb(0 0 0 / 0.1);
   border-radius: 17px;
   background: var(--white);
+  color: var(--black);
+  font: inherit;
 }
 
 .reaction-pill.mine {

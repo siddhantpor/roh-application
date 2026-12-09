@@ -4,7 +4,13 @@
     <strong>Rays of Hope</strong>
   </a>
   {% if current_user %}
-    <nav class="site-nav" aria-label="Account">
+    <button type="button" class="site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+      {% if unread_notifications %}<span class="bell-badge"></span>{% endif %}
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Account">
       {% if current_user.is_admin or current_user.approved %}
         <a class="button site-nav-button" href="/">Dashboard</a>
         <a class="button site-nav-button" href="/community-board">Community</a>
@@ -12,6 +18,26 @@
       {% include 'notifications/_bell.html' %}
       <a class="button site-nav-button" href="/my-profile">My Profile</a>
     </nav>
+    <script>
+      (function () {
+        var header = document.currentScript.closest('.site-header');
+        var toggle = header.querySelector('.site-menu-toggle');
+        function setOpen(open) {
+          header.classList.toggle('menu-open', open);
+          toggle.setAttribute('aria-expanded', open);
+        }
+        toggle.addEventListener('click', function (e) {
+          e.stopPropagation();
+          setOpen(!header.classList.contains('menu-open'));
+        });
+        document.addEventListener('click', function (e) {
+          if (!header.contains(e.target)) setOpen(false);
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') setOpen(false);
+        });
+      })();
+    </script>
   {% endif %}
 </header>
 {% for message in get_flashed_messages() %}
