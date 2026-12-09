@@ -51,12 +51,6 @@
         <p class="subtext">{{ record.duration_display or '(no check-out yet)' }}</p>
       </div>
 
-      <div class="field-card">
-        <label>Reason for Change <span class="text-red">*</span></label>
-        <textarea name="reason" required pattern=".*\S.*"
-                  placeholder="e.g. Forgot to check out, left at 6:15.">{{ values.reason }}</textarea>
-      </div>
-
       <button type="submit" name="action" value="save"
               class="button button-green wide-button">Save &amp; Approve</button>
       <button type="submit" name="action" value="reject" formnovalidate

@@ -10,7 +10,6 @@
 # S11a admin review list, S11b admin edit one entry.
 #
 # TODO: check-in window (~15 min before event start); currently any time.
-# TODO: "reason for change" on S11b is shown, not stored (no column).
 #-----------------------------------------------------------------------
 
 import datetime
@@ -346,7 +345,7 @@ def admin_edit_hours(event_id, user_id):
         msg = ''
 
     values = {'checkin_time': record['checkin_input'],
-        'checkout_time': record['checkout_input'], 'reason': ''}
+        'checkout_time': record['checkout_input']}
     html_code = flask.render_template('check-in/admin/edit_hours.html',
         username=username, event=event,
         event_when=_format_event_when(event), record=record, msg=msg,
@@ -381,7 +380,7 @@ def handle_admin_edit_hours(event_id, user_id):
             flask.url_for('admin_hours', event_id=event_id, msg=msg))
 
     values = {key: flask.request.form.get(key, '').strip()
-        for key in ('checkin_time', 'checkout_time', 'reason')}
+        for key in ('checkin_time', 'checkout_time')}
     errors = _validate_edit_hours(values)
     if errors:
         _add_display_fields(record)
