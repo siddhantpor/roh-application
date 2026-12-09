@@ -29,7 +29,13 @@
             <tbody>
             {% for member in group.members %}
               <tr class="member-row">
-                <td>{{ member.name }}<br>{{ member.email }}</td>
+                <td>
+                  <div class="member-identity">
+                    {% if member.name %}<div><strong>{{ member.name }}</strong></div>{% endif %}
+                    <div class="text-dark-gray">{{ member.email }}</div>
+                  </div>
+                  {% if member.phone %}<div class="text-dark-gray">{{ member.phone }}</div>{% endif %}
+                </td>
                 <td>
                   {% if member.is_admin %}Admin
                   {% elif not member.auth0_sub %}Hasn't logged in yet
@@ -111,7 +117,7 @@
         groups.forEach(function (group) {
           var visible = 0;
           group.querySelectorAll('.member-row').forEach(function (row) {
-            var hit = !q || row.cells[0].textContent.toLowerCase().indexOf(q) !== -1;
+            var hit = !q || row.querySelector('.member-identity').textContent.toLowerCase().indexOf(q) !== -1;
             row.hidden = !hit;
             if (hit) visible++;
           });

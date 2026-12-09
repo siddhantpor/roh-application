@@ -11,13 +11,13 @@
   <main class="content auth-layout">
     <section class="auth-card">
       <h1>What’s your name?</h1>
-      <p>Enter your full name so organizers can recognize you.</p>
+      <p>Enter your name so organizers can recognize you.</p>
       <form action="/profile" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="create-event-card" for="display-name">
-          Full name
+          Name
           <input id="display-name" name="display_name" type="text"
-                 value="{{ display_name }}" autocomplete="name" maxlength="100" pattern=".*\S.*" title="Name can't be blank." required>
+                 value="{{ display_name }}" autocomplete="name" pattern=".*\S.*" title="Name can't be blank." required>
         </label>
         <button type="submit" class="action-button action-primary">Continue</button>
       </form>
