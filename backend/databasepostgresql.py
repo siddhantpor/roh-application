@@ -676,7 +676,7 @@ def add_event(
 def get_members():
     with _get_pool().connection() as connection:
         rows = connection.execute("""
-            SELECT user_id, display_name, email, is_admin, approved, pending, auth0_sub
+            SELECT user_id, display_name, email, is_admin, approved, pending, auth0_sub, phone
             FROM accounts ORDER BY pending DESC, display_name
         """).fetchall()
     return [
@@ -688,6 +688,7 @@ def get_members():
             "approved": bool(row[4]),
             "pending": bool(row[5]),
             "auth0_sub": row[6],
+            "phone": row[7],
         }
         for row in rows
     ]

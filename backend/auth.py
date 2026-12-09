@@ -87,7 +87,7 @@ def callback():
     )
     flask.session.permanent = True
     flask.session.update(user_id=user['user_id'], auth0_sub=userinfo['sub'])
-    if not user['display_name']:
+    if not (user['display_name'] or '').strip():
         return flask.redirect('/profile')
     if not user['is_admin'] and not user['approved']:
         return flask.redirect(flask.url_for('membership'))
@@ -117,8 +117,8 @@ def loggedout():
 def my_profile():
     authenticate()
     if flask.request.method == 'POST':
-        display_name = flask.request.form['display_name'].strip()
-        if not display_name or len(display_name) > 100:
+        display_name = flask.request.form.get('display_name', '').strip()
+        if not display_name:
             return flask.redirect(flask.url_for('my_profile'))
         user = get_user()
         phone = flask.request.form.get('phone')
@@ -148,10 +148,10 @@ def profile():
     authenticate()
     user = get_user()
     if flask.request.method == 'POST':
-        display_name = flask.request.form['display_name'].strip()
-        if not display_name or len(display_name) > 100:
+        display_name = flask.request.form.get('display_name', '').strip()
+        if not display_name:
             return flask.redirect(flask.url_for('profile'))
-        first_time = not user['display_name']
+        first_time = not (user['display_name'] or '').strip()
         database.set_display_name(user['user_id'], display_name)
         if first_time and user['pending']:
             notifications.new_pending_account(display_name)
@@ -192,7 +192,7 @@ def authenticate():
     if user is None:
         next_url = flask.request.full_path.rstrip('?') if flask.request.method == 'GET' else '/'
         flask.abort(flask.redirect(flask.url_for('login', next=next_url)))
-    if not user['display_name'] and flask.request.endpoint != 'profile':
+    if not (user['display_name'] or '').strip() and flask.request.endpoint != 'profile':
         flask.abort(flask.redirect('/profile'))
 
 

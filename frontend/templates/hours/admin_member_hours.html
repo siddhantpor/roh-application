@@ -10,9 +10,8 @@
     {% include 'header.html' %}
 
     <div class="header-row">
-      <h1 class="header text-center">{{ member.display_name or member.email }} · Hours</h1>
+      <h1 class="header text-center">{{ member.display_name | default('', true) | trim or 'Member' }} · Hours</h1>
     </div>
-    <p class="text-gray text-center">{{ member.email }}</p>
 
     <p class="text-gray">Showing:
       {% if start_date and end_date %}
