@@ -51,7 +51,7 @@
                         <button name="action" value="revoke" class="button button-shadow button-red">Revoke access</button>
                       {% else %}
                         <button name="action" value="approve" class="button button-shadow button-green">Approve</button>
-                        {% if member.pending %}<button name="action" value="decline">Reject</button>{% endif %}
+                        {% if member.pending %}<button name="action" value="decline" class="button button-shadow">Reject</button>{% endif %}
                       {% endif %}
                     </form>
                     {% if member.approved %}

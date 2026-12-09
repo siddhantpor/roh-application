@@ -4,6 +4,13 @@
     <strong>Rays of Hope</strong>
   </a>
   {% if current_user %}
+    <div class="site-primary">
+      {% if current_user.is_admin or current_user.approved %}
+        <a class="button site-nav-button" href="/">Dashboard</a>
+        <a class="button site-nav-button" href="/community-board">Community</a>
+      {% endif %}
+      {% include 'notifications/_bell.html' %}
+    </div>
     <button type="button" class="site-menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M4 6h16M4 12h16M4 18h16"/>
@@ -11,12 +18,18 @@
       {% if unread_notifications %}<span class="bell-badge"></span>{% endif %}
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Account">
-      {% if current_user.is_admin or current_user.approved %}
-        <a class="button site-nav-button" href="/">Dashboard</a>
-        <a class="button site-nav-button" href="/community-board">Community</a>
-      {% endif %}
-      {% include 'notifications/_bell.html' %}
+      <div class="site-nav-primary">
+        {% if current_user.is_admin or current_user.approved %}
+          <a class="button site-nav-button" href="/">Dashboard</a>
+          <a class="button site-nav-button" href="/community-board">Community</a>
+        {% endif %}
+        {% include 'notifications/_bell.html' %}
+      </div>
       <a class="button site-nav-button" href="/my-profile">My Profile</a>
+      <form class="site-nav-logout" action="/logout" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="button site-nav-button">Log out</button>
+      </form>
     </nav>
     <script>
       (function () {
