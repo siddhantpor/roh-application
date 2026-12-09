@@ -271,8 +271,7 @@ def _add_record(is_checkin, user_id, event_id, time):
                 )
             except psycopg.errors.UniqueViolation:
                 connection.rollback()
-                return False  # already recorded (needs the UNIQUE
-                # constraint from migrate_checkin.sql)
+                return False  # Already recorded
             connection.commit()
             return True
 
@@ -915,7 +914,7 @@ def toggle_reaction(post_id, user_id, reaction):
 
 
 # -----------------------------------------------------------------------
-# Notifications (see migrate_notifications.sql)
+# Notifications
 # -----------------------------------------------------------------------
 
 # --- A. the notifications table ---

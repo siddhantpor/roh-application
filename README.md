@@ -14,9 +14,18 @@ If you do not already have a `.env`, copy `backend/.env.example` to `.env`.
 Fill in required credentials from shared doc. Use `SESSION_COOKIE_SECURE=false` for local HTTP
 and `true` for deployed HTTPS. Leave `FLASK_DEBUG=0` outside local debugging.
 
-Use the existing Neon database, which already has `accounts.auth0_sub` (with a
-unique index) and `events.graphic_public_id`. The app does not create or change
-the database schema on startup.
+For a fresh PostgreSQL database, run `backend/database.sql` once before starting
+Flask. In Neon, run the file in the SQL Editor for the new database. With `psql`,
+set `DATABASE_URL` in your shell to the new database's connection string and run
+this from the repository root:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/database.sql
+```
+
+Use the same connection string in `.env`. The setup script creates the tables,
+constraints, and indexes for a fresh install. For the team's existing Neon
+database, keep using its connection string in `.env`.
 
 Start the app:
 
