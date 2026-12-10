@@ -523,7 +523,7 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   .event-card .text-dark-gray { font-size: 14px; }
   .event-card .header-bold { font-size: 22px; }
   .event-card .event-card-button { height: 40px; font-size: 14px; }
-  .section-pill { width: auto; padding: 0 20px; font-size: 14px; line-height: 34px; }
+  .section-pill { font-size: 14px; line-height: 34px; }
   .home-button { font-size: 16px; }
   .stat-tile p:last-child { font-size: 12px; }
   .event-card .code-input { font-size: 20px; height: 48px; }
@@ -826,7 +826,7 @@ body.modal-open { overflow: hidden; }
   .home-button { width: 100%; box-sizing: border-box; }
 
   /* tabs share the row evenly and wrap their text instead of overflowing */
-  .event-tabs { margin: 0 16px 20px; }
+  .event-tabs { margin: 0 0 20px; padding: 0 16px; }
   .event-tab { flex: 1 1 0; display: flex; align-items: center; justify-content: center;
     padding: 10px 6px; text-align: center; font-size: 13px; }
 
@@ -903,3 +903,13 @@ body.modal-open { overflow: hidden; }
 .hours-page .hours-section-title { margin: 28px 0 12px; }
 .hours-page .event-card { max-width: none; }
 .hours-page .button-center { margin: 20px auto 0; }
+
+/* Regenerate-codes confirmation modal */
+.regen-open { position: relative; z-index: 2; align-self: flex-start; margin-top: 4px; padding: 0 20px; height: 52px; line-height: 52px; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; }
+.confirm-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5);
+  display: flex; align-items: center; justify-content: center; padding: 12px; }
+.confirm-modal[hidden] { display: none; }
+.confirm-modal-box { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; }
+.confirm-modal-box h2 { margin: 0 0 8px; }
+.confirm-modal-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.confirm-modal-buttons .button { flex: 1 1 140px; height: 38px; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; font-size: 14px; padding: 0 10px; }
