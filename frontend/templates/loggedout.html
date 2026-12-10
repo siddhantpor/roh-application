@@ -8,10 +8,14 @@
 </head>
 <body>
   {% include 'header.html' %}
-  <main class="content">
-    <h1>You're logged out.</h1>
-    <a href="{{ url_for('login') }}">Log in again</a>
-    <a href="{{ url_for('index') }}">Return home</a>
+  <main class="content auth-layout">
+    <section class="auth-card" >
+      <h1 class="text-center" id="welcome-title">You're logged out.</h1>
+      <div class="button-row">
+        <a class="action-button action-primary" href="{{ url_for('login') }}">Log in again</a>
+        <a class="action-button action-secondary" href="{{ url_for('index') }}">Return home</a>
+      </div>
+    </section>
   </main>
   {% include 'footer.html' %}
 </body>

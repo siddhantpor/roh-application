@@ -188,6 +188,7 @@ input, textarea {
 
 .button-green {
   background: var(--green);
+  color: var(--black);
 }
 
 .button-red {
@@ -212,6 +213,7 @@ input, textarea {
 
 .button-yellow {
   background: var(--yellow);
+  color: var(--black);
 }
 
 .button-center {
@@ -506,11 +508,31 @@ input, textarea {
 }
 .welcome-logo { object-fit: contain; }
 .action-button { display: inline-block; padding: 12px 16px; border-radius: 10px; text-decoration: none; }
-.action-primary { background: #f5bf24; }
+.action-primary { background: #f5bf24; color: var(--black); }
 .action-secondary { border: 1px solid var(--gray); }
 .event-poster { display: block; max-width: 100%; max-height: 600px; object-fit: contain; margin: 0 auto;}
 .table-scroll { overflow-x: auto; }
 th, td { padding: 10px; text-align: left; vertical-align: top; }
+.hours-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #c9cdd1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--white);
+}
+.hours-table th,
+.hours-table td { border-right: 1px solid #d1d5d8; border-bottom: 1px solid #d1d5d8; }
+.hours-table th:last-child,
+.hours-table td:last-child { border-right: 0; }
+.hours-table tbody tr:last-child td { border-bottom: 0; }
+.hours-table thead { background: #e7e9eb; }
+.hours-table th { color: #30363b; font-weight: 700; white-space: nowrap; }
+.hours-table tbody tr:nth-child(even) { background: #f5f6f7; }
+.hours-table tbody tr:hover { background: #eceef0; }
+.hours-table .button { white-space: nowrap; }
+.member-hours-table { min-width: 720px; }
 @media (max-width: 640px) {
 
   /* Phone sizes. The Figma sizes (9-12px) are too small to read on a
