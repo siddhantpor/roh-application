@@ -35,6 +35,9 @@
     </div>
 
     <div id="member-hours">
+      {% for message in errors.values() %}
+        <p class="text-red" role="alert">{{ message }}</p>
+      {% endfor %}
       <p class="text-gray">Showing:
         {% if start_date and end_date %}
           {{ start_date | format_date }} – {{ end_date | format_date }}
@@ -49,7 +52,7 @@
       <p class="text-gray">Members with attendance records</p>
 
       <div class="table-scroll">
-        <table>
+        <table class="hours-table">
           <thead>
             <tr>
               <th scope="col">Member</th>
@@ -85,8 +88,6 @@
       const memberSearch = document.querySelector('#member-search');
 
       async function updateHours() {
-        if (startDate.value && endDate.value && startDate.value > endDate.value) return;
-
         const params = new URLSearchParams({
           start_date: startDate.value,
           end_date: endDate.value,
@@ -94,7 +95,7 @@
         });
 
         const response = await fetch(`/admin/hours?${params}`);
-        if (!response.ok) return;
+        if (!response.ok && response.status !== 400) return;
         const html = await response.text();
         const page = new DOMParser().parseFromString(html, 'text/html');
         document.querySelector('#member-hours').innerHTML =

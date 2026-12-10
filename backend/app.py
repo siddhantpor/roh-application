@@ -136,12 +136,34 @@ def events():
                                  admin_events=admin_events, tab=tab)
 
 
+def _validate_date_filters(start_date, end_date):
+    # Check the dates before they reach the database
+    errors = {}
+    dates = {}
+    for key, label, value in (('start_date', 'start', start_date),
+                              ('end_date', 'end', end_date)):
+        if value:
+            try:
+                # Only YYYY-MM-DD, the format the date picker sends
+                dates[key] = datetime.datetime.strptime(value, '%Y-%m-%d').date()
+            except ValueError:
+                errors[key] = f'Enter a valid {label} date.'
+    if len(dates) == 2 and dates['start_date'] > dates['end_date']:
+        errors['end_date'] = 'End date must be on or after the start date.'
+    return errors
+
+
 @app.route('/admin/hours')
 def admin_volunteer_hours():
     auth.authenticate_admin()
     start_date = flask.request.args.get('start_date') or None
     end_date = flask.request.args.get('end_date') or None
     search = flask.request.args.get('search', '').strip()
+    errors = _validate_date_filters(start_date, end_date)
+    if errors:
+        html_code = flask.render_template('hours/admin_hours.html', members=[],
+            start_date=start_date, end_date=end_date, search=search, errors=errors)
+        return flask.make_response(html_code, 400)
     members = {}
     for record in database.get_admin_hours(start_date, end_date):
         user_id = record['user_id']
@@ -168,7 +190,8 @@ def admin_volunteer_hours():
                    if search.lower() in member['name'].lower()
                    or search.lower() in member['email'].lower()]
     return flask.render_template('hours/admin_hours.html', members=members,
-                                 start_date=start_date, end_date=end_date, search=search)
+                                 start_date=start_date, end_date=end_date, search=search,
+                                 errors={})
 
 
 @app.route('/admin/hours/<int:user_id>')
@@ -180,6 +203,9 @@ def admin_member_hours(user_id):
     start_date = flask.request.args.get('start_date') or None
     end_date = flask.request.args.get('end_date') or None
     search = flask.request.args.get('search', '').strip()
+    errors = _validate_date_filters(start_date, end_date)
+    if errors:
+        flask.abort(400, ' '.join(errors.values()))
     attendance = database.get_admin_hours(start_date, end_date, user_id)
     approved_hours = sum(record['hours'] or 0 for record in attendance
                          if record['approved'])
@@ -423,6 +449,19 @@ def update_membership(user_id):
     action = flask.request.form.get('action')
     if action not in ('approve', 'decline', 'revoke'):
         flask.abort(400, 'Choose a valid membership action.')
+    account = database.get_account(user_id)
+    if account is None or account['is_admin'] or not account['auth0_sub']:
+        flask.abort(404, 'No eligible volunteer account was found.')
+    # Only allow the actions whose buttons are shown for this account
+    if action == 'approve' and account['approved']:
+        flask.flash('This volunteer is already approved.')
+        return flask.redirect('/admin/members')
+    if action == 'decline' and not account['pending']:
+        flask.flash('Only pending requests can be rejected.')
+        return flask.redirect('/admin/members')
+    if action == 'revoke' and not account['approved']:
+        flask.flash('This volunteer does not have access to revoke.')
+        return flask.redirect('/admin/members')
     if not database.set_membership(user_id, action == 'approve'):
         flask.abort(404, 'No eligible volunteer account was found.')
     if action == 'approve':

@@ -81,8 +81,8 @@
   font-weight: 700;
 }
 
-.pill-green  { background: var(--green); }
-.pill-yellow { background: var(--yellow); }
+.pill-green  { background: var(--green); color: var(--black); }
+.pill-yellow { background: var(--yellow); color: var(--black); }
 .pill-red    { background: var(--light-red); }
 .pill-gray   { background: #e8e8e8; color: var(--dark-gray); }
 
