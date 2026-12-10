@@ -101,6 +101,8 @@ def admin_save_post(post_id=None):
         try:
             upload_mb = flask.current_app.config['POST_UPLOAD_MAX_MB']
             total_size = sum(posters.check_image_size(file) for file in files)
+            # Can't happen with the current limits (5 images x 10 MB = 50 MB),
+            # but keeps the total limit in place if those limits change
             if total_size > upload_mb * posters.MIB:
                 raise posters.ImageValidationError(f'New images must total {upload_mb} MB or less per upload.')
             for file in files:
