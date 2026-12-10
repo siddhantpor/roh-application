@@ -222,10 +222,30 @@ def handle_admin_codes(event_id):
     if event is None:
         flask.abort(404)
 
-    # Replaces both codes; existing check-in records are unaffected.
+    # 'which' picks one code to replace; default (the codes page) is both.
+    # Existing check-in records are unaffected.
+    which = flask.request.form.get('which', 'both')
     checkin_code, checkout_code = generate_code_pair()
+    if which == 'checkin' and event['checkout_code']:
+        checkout_code = event['checkout_code']
+        while checkin_code == checkout_code:
+            checkin_code, _ = generate_code_pair()
+    elif which == 'checkout' and event['checkin_code']:
+        checkin_code = event['checkin_code']
+        while checkout_code == checkin_code:
+            _, checkout_code = generate_code_pair()
+    else:
+        which = 'both'
     database.set_event_codes(event_id, checkin_code, checkout_code)
 
+    # The events list passes return_to=events; anything else (or nothing)
+    # goes back to the codes page. Whitelisted so it can't redirect away.
+    if flask.request.form.get('return_to') == 'events':
+        label = {'checkin': 'check-in code', 'checkout': 'check-out code',
+            'both': 'check-in and check-out codes'}[which]
+        flask.flash('New ' + label + ' generated for '
+            + event['event_title'] + '.')
+        return flask.redirect(flask.url_for('events'))
     return flask.redirect(flask.url_for('admin_codes', event_id=event_id))
 
 #-----------------------------------------------------------------------
@@ -504,6 +524,11 @@ def _generate_code():
     # return ''.join(secrets.choice(CODE_ALPHABET)
     #     for _ in range(CODE_LENGTH))
 
+    # The EFF wordlist is intentionally public on our GitHub!
+    # Our code is secure because it uses cryptographically secure 
+    # random selection and entropy, not the random library.
+    # we use secrets.choice()! 
+    
     number = ''
     for _ in range(NUMS_LENGTH):
         number += secrets.choice(CODE_NUMBERS)

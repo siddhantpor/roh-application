@@ -66,6 +66,11 @@
           <p class="label">Private Check-out Code</p>
           <p class="code">{{event.checkout_code}}</p>
         </div>
+        {% if tab == 'upcoming' %}
+          <button type="button" class="button button-yellow regen-open"
+            data-event-id="{{ event.event_id }}"
+            data-event-title="{{ event.event_title }}">Regenerate Codes</button>
+        {% endif %}
       </div>
     {% else %}
       {% if tab == 'pending' %}
@@ -76,6 +81,52 @@
         <p class="text-gray text-center">No current or upcoming events.</p>
       {% endif %}
     {% endfor %}
+
+    <div class="confirm-modal" id="regen-modal" role="dialog" aria-modal="true"
+         aria-labelledby="regen-title" hidden>
+      <div class="confirm-modal-box">
+        <h2 id="regen-title" class="header-bold">Regenerate which code?</h2>
+        <p>For <strong id="regen-event-title"></strong>. The old code stops
+          working immediately. Members who already checked in are not affected.</p>
+        <form id="regen-form" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="return_to" value="events">
+          <div class="confirm-modal-buttons">
+            <button type="submit" name="which" value="checkin" class="button button-red">Regenerate check-in code</button>
+            <button type="submit" name="which" value="checkout" class="button button-red">Regenerate check-out code</button>
+            <button type="button" class="button button-yellow" id="regen-cancel">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var modal = document.getElementById('regen-modal');
+        var form = document.getElementById('regen-form');
+        var cancel = document.getElementById('regen-cancel');
+        var lastOpener = null;
+        function close() {
+          modal.hidden = true;
+          document.body.classList.remove('modal-open');
+          if (lastOpener) lastOpener.focus();
+        }
+        document.querySelectorAll('.regen-open').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            lastOpener = btn;
+            form.action = '/admin/events/' + btn.dataset.eventId + '/handlecodes';
+            document.getElementById('regen-event-title').textContent = btn.dataset.eventTitle;
+            modal.hidden = false;
+            document.body.classList.add('modal-open');
+            cancel.focus();  // safe default: Enter/Space cancels
+          });
+        });
+        cancel.addEventListener('click', close);
+        modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !modal.hidden) close();
+        });
+      })();
+    </script>
 
     {% include 'footer.html' %}
   </body>
