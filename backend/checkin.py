@@ -504,6 +504,11 @@ def _generate_code():
     # return ''.join(secrets.choice(CODE_ALPHABET)
     #     for _ in range(CODE_LENGTH))
 
+    # The EFF wordlist is intentionally public on our GitHub!
+    # Our code is secure because it uses cryptographically secure 
+    # random selection and entropy, not the random library.
+    # we use secrets.choice()! 
+    
     number = ''
     for _ in range(NUMS_LENGTH):
         number += secrets.choice(CODE_NUMBERS)
