@@ -920,7 +920,7 @@ def toggle_reaction(post_id, user_id, reaction):
 
 # --- A. the notifications table ---
 
-def add_notifications(user_ids, kind, title, body='', link='', event_id=None):
+def add_notifications(user_ids, kind, title, body='', link='', event_id=None, post_id=None):
     """Write the same notification for every user in user_ids. Returns rows written."""
     user_ids = list(dict.fromkeys(user_ids))   # drop duplicates, keep order
     if not user_ids:
@@ -928,10 +928,10 @@ def add_notifications(user_ids, kind, title, body='', link='', event_id=None):
     with _get_pool().connection() as connection:
         connection.cursor().executemany(
             """
-            INSERT INTO notifications (user_id, kind, title, body, link, event_id)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO notifications (user_id, kind, title, body, link, event_id, post_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             """,
-            [[user_id, kind, title, body, link, event_id] for user_id in user_ids],
+            [[user_id, kind, title, body, link, event_id, post_id] for user_id in user_ids],
         )
     return len(user_ids)
 
@@ -941,7 +941,8 @@ def get_notifications(user_id, limit=50):
     with _get_pool().connection() as connection:
         rows = connection.execute(
             """
-            SELECT notification_id, kind, title, body, link, created_at, read_at
+            SELECT notification_id, kind, title, body, link, created_at, read_at,
+                   (kind = 'new_post' AND post_id IS NULL) AS deleted
             FROM notifications WHERE user_id = %s
             ORDER BY created_at DESC, notification_id DESC LIMIT %s
             """,
@@ -953,9 +954,10 @@ def get_notifications(user_id, limit=50):
             "kind": row[1],
             "title": row[2],
             "body": row[3],
-            "link": row[4],
+            "link": "" if row[7] else row[4],   # a deleted post has nowhere to go
             "created_at": row[5],
             "unread": row[6] is None,
+            "deleted": row[7],
         }
         for row in rows
     ]
@@ -965,7 +967,10 @@ def count_unread_notifications(user_id):
     """For the badge on the bell. Runs on every page, hence the partial index."""
     with _get_pool().connection() as connection:
         row = connection.execute(
-            "SELECT COUNT(*) FROM notifications WHERE user_id = %s AND read_at IS NULL",
+            """
+            SELECT COUNT(*) FROM notifications
+            WHERE user_id = %s AND read_at IS NULL AND NOT (kind = 'new_post' AND post_id IS NULL)
+            """,
             [user_id],
         ).fetchone()
     return row[0]
@@ -977,7 +982,7 @@ def get_unread_by_kind(user_id):
         rows = connection.execute(
             """
             SELECT kind, title, link FROM notifications
-            WHERE user_id = %s AND read_at IS NULL
+            WHERE user_id = %s AND read_at IS NULL AND NOT (kind = 'new_post' AND post_id IS NULL)
             ORDER BY created_at, notification_id
             """,
             [user_id],
