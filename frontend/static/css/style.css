@@ -828,6 +828,10 @@ body.modal-open { overflow: hidden; }
 .notification:hover { background: var(--yellow); }
 .notification.unread { border-left-color: var(--yellow); }
 .notification.unread:hover { border-left-color: var(--black); }
+/* the post it pointed at is gone: greyed out, not a link */
+.notification.deleted { color: var(--dark-gray); box-shadow: none; }
+.notification.deleted:hover { background: var(--white); }
+.notification.deleted .notification-title { font-weight: 400; }
 .notification-title { font-size: 16px; font-weight: 700; }
 .notification-body { font-size: 14px; }
 .notification-when { font-size: 12px; color: var(--dark-gray); }
