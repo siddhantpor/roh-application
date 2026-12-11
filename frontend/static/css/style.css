@@ -839,6 +839,13 @@ body.modal-open { overflow: hidden; }
   .notification-when { font-size: 13px; }
 }
 
+@media (max-width: 640px) {
+  .hours-page .event-card .header-bold {
+    padding-right: 100px;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Phone layout for the admin dashboard and Manage Members. */
 @media (max-width: 640px) {
   .content { margin: 20px auto; }
@@ -882,7 +889,7 @@ body.modal-open { overflow: hidden; }
    below can use the full card width. */
 @media (max-width: 640px) {
   .event-card .event-card-button { height: 32px; padding: 0 12px; font-size: 13px; }
-  .event-card .event-card-button ~ .header-bold { padding-right: 0; }
+  .event-card .event-card-button ~ .header-bold 
   .event-card .event-card-button + .text-gray {
     min-height: 32px; display: flex; align-items: center; padding-right: 120px;
   }
