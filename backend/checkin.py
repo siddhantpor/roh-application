@@ -45,8 +45,6 @@ with open(Path(__file__).with_name('eff_large_wordlist.txt')) as f:
 def init(app):
 
     # Member side (S10)
-    app.add_url_rule('/member/events/<int:event_id>/checkin',
-        'member_checkin', member_checkin, methods=['GET'])
     app.add_url_rule('/member/events/<int:event_id>/handlecheckin',
         'handle_member_checkin', handle_member_checkin, methods=['POST'])
     app.add_url_rule('/member/events/<int:event_id>/handlecheckout',
@@ -54,8 +52,6 @@ def init(app):
         methods=['POST'])
 
     # Admin side (S6, S11a, S11b)
-    app.add_url_rule('/admin/events/<int:event_id>/codes',
-        'admin_codes', admin_codes, methods=['GET'])
     app.add_url_rule('/admin/events/<int:event_id>/handlecodes',
         'handle_admin_codes', handle_admin_codes, methods=['POST'])
     app.add_url_rule('/admin/events/<int:event_id>/hours',
@@ -73,60 +69,7 @@ def init(app):
         methods=['POST'])
 
 #-----------------------------------------------------------------------
-# Member: one page, three states (S10)
-#-----------------------------------------------------------------------
-
-def member_checkin(event_id):
-
-    auth.authenticate_member()
-    username = auth.get_username()
-    user_id = auth.get_user()['user_id']
-
-    event = database.get_event(event_id)
-    if event is None:
-        flask.abort(404)
-
-    checkin = database.get_checkin(user_id, event_id)
-    checkout = database.get_checkout(user_id, event_id)
-
-    # Only attendees can see the check-in form (existing records stay visible).
-    if checkin is None and database.get_rsvp(user_id, event_id) is not True:
-        return flask.redirect(flask.url_for('member_event_detail',
-            event_id=event_id))
-
-    if checkin is None:
-        state = 'not_checked_in'
-    elif checkout is None:
-        state = 'checked_in'
-    else:
-        state = 'checked_out'
-
-    checkin_display = None
-    checkout_display = None
-    duration_display = None
-    if checkin is not None:
-        checkin_display = _format_time(checkin['time'])
-        if checkout is None:
-            duration_display = _format_duration(
-                _hours_between(checkin['time'], _now_utc()))
-        else:
-            checkout_display = _format_time(checkout['time'])
-            duration_display = _format_duration(
-                _hours_between(checkin['time'], checkout['time']))
-
-    msg = flask.request.args.get('msg')
-    if msg is None:
-        msg = ''
-
-    html_code = flask.render_template('check-in/member/checkin.html',
-        username=username, event=event, state=state,
-        checkin_display=checkin_display,
-        checkout_display=checkout_display,
-        duration_display=duration_display,
-        event_when=_format_event_when(event), msg=msg)
-    response = flask.make_response(html_code)
-    return response
-
+# Member: check in and check out (S10)
 #-----------------------------------------------------------------------
 
 def handle_member_checkin(event_id):
@@ -197,23 +140,6 @@ def handle_member_checkout(event_id):
 # Admin: codes (S6)
 #-----------------------------------------------------------------------
 
-def admin_codes(event_id):
-
-    auth.authenticate_admin()
-    username = auth.get_username()
-
-    event = database.get_event(event_id)
-    if event is None:
-        flask.abort(404)
-
-    html_code = flask.render_template('check-in/admin/codes.html',
-        username=username, event=event,
-        event_when=_format_event_when(event))
-    response = flask.make_response(html_code)
-    return response
-
-#-----------------------------------------------------------------------
-
 def handle_admin_codes(event_id):
 
     auth.authenticate_admin()
@@ -222,7 +148,7 @@ def handle_admin_codes(event_id):
     if event is None:
         flask.abort(404)
 
-    # 'which' picks one code to replace; default (the codes page) is both.
+    # 'which' picks one code to replace; default is both.
     # Existing check-in records are unaffected.
     which = flask.request.form.get('which', 'both')
     checkin_code, checkout_code = generate_code_pair()
@@ -238,15 +164,11 @@ def handle_admin_codes(event_id):
         which = 'both'
     database.set_event_codes(event_id, checkin_code, checkout_code)
 
-    # The events list passes return_to=events; anything else (or nothing)
-    # goes back to the codes page. Whitelisted so it can't redirect away.
-    if flask.request.form.get('return_to') == 'events':
-        label = {'checkin': 'check-in code', 'checkout': 'check-out code',
-            'both': 'check-in and check-out codes'}[which]
-        flask.flash('New ' + label + ' generated for '
-            + event['event_title'] + '.')
-        return flask.redirect(flask.url_for('events'))
-    return flask.redirect(flask.url_for('admin_codes', event_id=event_id))
+    label = {'checkin': 'check-in code', 'checkout': 'check-out code',
+        'both': 'check-in and check-out codes'}[which]
+    flask.flash('New ' + label + ' generated for '
+        + event['event_title'] + '.')
+    return flask.redirect(flask.url_for('events'))
 
 #-----------------------------------------------------------------------
 # Admin: review hours list (S11a)
@@ -464,23 +386,12 @@ def card_state(user_id, event_id):
 
 def _redirect_after_member_post(event_id, msg):
 
-    # Forms on the events list send back=events; go back to that list.
-    # (Only a fixed flag is accepted, never a URL: no open redirect.)
-    if flask.request.form.get('back') == 'events':
-        args = {'_anchor': f'event-{event_id}'}
-        if msg != '':
-            args['msg'] = msg
-            args['msg_event_id'] = event_id
-        return flask.redirect(flask.url_for('member_events', **args))
-    return flask.redirect(_member_url(event_id, msg))
-
-#-----------------------------------------------------------------------
-
-def _member_url(event_id, msg):
-
-    if msg == '':
-        return flask.url_for('member_checkin', event_id=event_id)
-    return flask.url_for('member_checkin', event_id=event_id, msg=msg)
+    # Go back to the event's card on the events list, with any error.
+    args = {'_anchor': f'event-{event_id}'}
+    if msg != '':
+        args['msg'] = msg
+        args['msg_event_id'] = event_id
+    return flask.redirect(flask.url_for('member_events', **args))
 
 #-----------------------------------------------------------------------
 
