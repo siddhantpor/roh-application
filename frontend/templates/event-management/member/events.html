@@ -23,7 +23,7 @@
       </nav>
 
       {% if tab == 'registered' and not missing_checkouts and not waiting_approval and not todays_events and not later_events %}
-        <section class="box"><p>You haven’t registered for any events.</p></section>
+        <section class="box"><p>No registered events right now.</p></section>
 
       {% elif tab == 'registered' %}
         {% for event in missing_checkouts + todays_events + waiting_approval %}
