@@ -414,4 +414,4 @@ class TestManageMembers(unittest.TestCase):
         self.assertEqual(html.count('class="member-row"'), 1001)
 
 if __name__ == '__main__':
-    unittest.main(verbosity=2, module='testmanagemembers')
+    unittest.main(verbosity=2, module='test_managemembers')

@@ -457,4 +457,4 @@ class TestVolunteerHours(unittest.TestCase):
         self.assertAlmostEqual(total, sum(r['hours'] or 0 for r in records), places=1)
 
 if __name__ == '__main__':
-    unittest.main(verbosity=2, module='testvolunteerhours')
+    unittest.main(verbosity=2, module='test_volunteerhours')

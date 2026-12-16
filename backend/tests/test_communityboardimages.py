@@ -539,4 +539,4 @@ class TestCommunityBoardImages(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2, module="testcommunityboardimages")
+    unittest.main(verbosity=2, module="test_communityboardimages")
