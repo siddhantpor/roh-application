@@ -87,6 +87,14 @@
       const endDate = document.querySelector('#end_date');
       const memberSearch = document.querySelector('#member-search');
 
+      function debounce(func, delay) {
+        let timeoutId;
+        return function(...args) {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => func.apply(this, args), delay);
+        };
+      }
+
       async function updateHours() {
         const params = new URLSearchParams({
           start_date: startDate.value,
@@ -105,7 +113,7 @@
 
       startDate.addEventListener('change', updateHours);
       endDate.addEventListener('change', updateHours);
-      memberSearch.addEventListener('input', updateHours);
+      memberSearch.addEventListener('input', debounce(updateHours, 500));
       document.querySelector('#date-filter').addEventListener('submit', event => {
         event.preventDefault();
         updateHours();
