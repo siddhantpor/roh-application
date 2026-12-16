@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% include 'head_app.html' %}
+    <title>Community Board · Rays of Hope</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+  </head>
+  <body>
+    {% include 'header.html' %}
+    <main class="page-column">
+      <div class="box-heading page-heading">
+        <h1 class="box-title">Community Board</h1>
+        {% if is_admin %}
+          <a href="{{ url_for('admin_create_post') }}" class="button button-green">Create Post</a>
+        {% endif %}
+      </div>
+      {% for post in posts %}
+        <section class="box" id="post-{{ post.post_id }}">
+          <div class="post-header">
+            <h2 class="box-title">{{ post.post_title }}</h2>
+            <p class="box-facts">{{ post.author }} · {{ post.created_at.date().isoformat() | format_short_date }}, {{ post.created_at.year }}, {{ post.created_at.strftime('%H:%M') | format_time }}</p>
+            {% if post.edited_at %}
+              <p class="box-facts">Edited {{ post.edited_at.date().isoformat() | format_short_date }}, {{ post.edited_at.year }}, {{ post.edited_at.strftime('%H:%M') | format_time }}</p>
+            {% endif %}
+          </div>
+          {% if post.body %}<p class="post-body">{{ post.body }}</p>{% endif %}
+          {% include 'community-board/images.html' %}
+          {% include 'community-board/reactions.html' %}
+          <p class="text-red reaction-error" role="alert"></p>
+          {% if is_admin %}
+            <div class="box-buttons post-buttons">
+              <a href="{{ url_for('admin_edit_post', post_id=post.post_id) }}" class="button button-yellow" aria-label="Edit post">Edit</a>
+              <button type="button" class="button button-red delete-post-button" aria-label="Delete post"
+                data-action="{{ url_for('admin_delete_post', post_id=post.post_id) }}">Delete</button>
+            </div>
+          {% endif %}
+        </section>
+      {% else %}
+        <section class="box"><p>No posts yet.</p></section>
+      {% endfor %}
+    </main>
+    {% if is_admin %}
+      <dialog class="board-dialog" id="reactors-dialog" aria-labelledby="reactors-title">
+        <div class="board-dialog-header">
+          <p class="header-bold" id="reactors-title">Reactions</p>
+        </div>
+        <ul class="reactors-list" id="reactors-list"></ul>
+        <form method="dialog" class="confirm-dialog-buttons">
+          <button class="button">Close</button>
+        </form>
+      </dialog>
+      <dialog class="board-dialog" id="delete-post-dialog" aria-labelledby="delete-post-dialog-title">
+        <div class="board-dialog-header">
+          <p class="header-bold" id="delete-post-dialog-title">Delete Post?</p>
+        </div>
+        <form method="post" id="delete-post-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="confirm-dialog-body">
+            <p>Are you sure you want to delete this post? This action cannot be undone.</p>
+          </div>
+          <div class="confirm-dialog-buttons">
+            <button type="submit" formmethod="dialog" formnovalidate autofocus class="button">Cancel</button>
+            <button type="submit" class="button button-red">Delete</button>
+          </div>
+        </form>
+      </dialog>
+    {% endif %}
+    {% include 'footer.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.js"></script>
+    <script>
+      // Let people swipe through posts with several images
+      document.querySelectorAll('.post-images').forEach((element) => {
+        new Swiper(element.querySelector('.post-image-slider'), {
+          spaceBetween: 16,
+          navigation: {
+            prevEl: element.querySelector('.swiper-button-prev'),
+            nextEl: element.querySelector('.swiper-button-next'),
+          },
+          pagination: { el: element.querySelector('.swiper-pagination'), clickable: true },
+        });
+      });
+    </script>
+    <script>
+      // Save reactions without reloading the page
+      document.addEventListener('submit', async (event) => {
+        const row = event.target.closest('.reactions');
+        if (!row) return;
+        event.preventDefault();
+
+        const error = row.parentElement.querySelector('.reaction-error');
+        error.textContent = '';
+        const form = event.target;
+        const data = new FormData(form);
+        if (event.submitter && event.submitter.name) {
+          data.append(event.submitter.name, event.submitter.value);
+        }
+        data.append('ajax', '1');
+
+        try {
+          const response = await fetch(form.action, { method: 'POST', body: data });
+          if (!response.ok || response.redirected) throw new Error(`Status ${response.status}`);
+          row.outerHTML = await response.text();
+        } catch (problem) {
+          console.error(problem);
+          error.textContent = 'Could not save your reaction. Please try again.';
+        }
+      });
+    </script>
+    {% if is_admin %}
+      <script>
+        // Show who reacted to a post
+        const reactorsDialog = document.getElementById('reactors-dialog');
+
+        document.addEventListener('click', async (event) => {
+          const link = event.target.closest('.reactors-link');
+          if (!link) return;
+          event.preventDefault();
+
+          const error = link.closest('.box').querySelector('.reaction-error');
+          error.textContent = '';
+          try {
+            const response = await fetch(link.href);
+            if (!response.ok || response.redirected) throw new Error(`Status ${response.status}`);
+            document.getElementById('reactors-list').innerHTML = await response.text();
+            reactorsDialog.showModal();
+          } catch (problem) {
+            console.error(problem);
+            error.textContent = 'Could not load the reactions. Please try again.';
+          }
+        });
+
+        reactorsDialog.addEventListener('click', (event) => {
+          if (event.target === reactorsDialog) reactorsDialog.close();
+        });
+
+        // Ask before deleting a post
+        const deletePostDialog = document.getElementById('delete-post-dialog');
+
+        document.addEventListener('click', (event) => {
+          const button = event.target.closest('.delete-post-button');
+          if (!button) return;
+          document.getElementById('delete-post-form').action = button.dataset.action;
+          deletePostDialog.showModal();
+        });
+
+        deletePostDialog.addEventListener('click', (event) => {
+          if (event.target === deletePostDialog) deletePostDialog.close();
+        });
+      </script>
+    {% endif %}
+  </body>
+</html>

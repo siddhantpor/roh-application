@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <title>Volunteer Hours · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,84 +8,85 @@
   </head>
   <body>
     {% include 'header.html' %}
-    <main class="content">
-    <div class="header-row">
-      <h1 class="header text-center page-title create-event-header">Volunteer Hours</h1>
-    </div>
 
-    <div>
-      <form method="get" id="date-filter">
-        <label class="create-event-card">
-          <strong>Member</strong>
-          <input type="search" name="search" id="member-search" placeholder="Name or email" value="{{ search }}">
-        </label>
-        <div class="create-event-card-row">
-          <label class="create-event-card">
-            <strong>Start Date</strong>
-            <input type="date" name="start_date" id="start_date" value="{{ start_date or '' }}">
+    <main class="page-column">
+      <section class="box">
+        <h1 class="box-title">Volunteer Hours</h1>
+        <form id="hours-filter">
+          <label class="form-field">Member
+            <input type="search" name="search" id="member-search" placeholder="Name or email" value="{{ search }}">
           </label>
+          <div class="form-row">
+            <div>
+              <label class="form-field">Start Date
+                <input type="date" name="start_date" id="start_date" value="{{ start_date or '' }}">
+              </label>
+              <p id="start-error" class="text-red" role="alert">{{ errors.start_date }}</p>
+            </div>
+            <div>
+              <label class="form-field">End Date
+                <input type="date" name="end_date" id="end_date" value="{{ end_date or '' }}">
+              </label>
+              <p id="end-error" class="text-red" role="alert">{{ errors.end_date }}</p>
+            </div>
+          </div>
+          <div class="box-buttons">
+            <button type="button" id="clear-filters" class="button">Clear Filters</button>
+          </div>
+        </form>
+      </section>
 
-          <label class="create-event-card">
-            <strong>End Date</strong>
-            <input type="date" name="end_date" id="end_date" value="{{ end_date or '' }}">
-          </label>
+      <section class="box">
+        <p id="load-error" class="text-red" role="alert" hidden>Could not load the hours. Please try again.</p>
+        {# Below section replaces this part when a filter changes. #}
+        <div id="member-hours" class="table-scroll">
+          {% if members %}
+            <table class="record-table members-hours-table">
+              <thead>
+                <tr>
+                  <th scope="col">Member</th>
+                  <th scope="col">Events attended</th>
+                  <th scope="col">Approved hours</th>
+                  <th scope="col">Pending hours</th>
+                  <th scope="col">Missing checkouts</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for member in members %}
+                  <tr>
+                    <td><strong>{{ member.name }}</strong></td>
+                    <td>{{ member.events }}</td>
+                    <td>{{ member.approved_hours | round(2) }}</td>
+                    <td>{{ member.pending_hours | round(2) }}</td>
+                    <td>{{ member.missing_checkouts }}</td>
+                    <td>
+                      <a class="button" href="/admin/hours/{{ member.user_id }}?start_date={{ (start_date or '') | urlencode }}&amp;end_date={{ (end_date or '') | urlencode }}&amp;search={{ search | urlencode }}">View Hours</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <p>No attendance records match these filters.</p>
+          {% endif %}
         </div>
-        <button type="button" id="clear-filters" class="button button-shadow">Clear filters</button>
-      </form>
-    </div>
-
-    <div id="member-hours">
-      {% for message in errors.values() %}
-        <p class="text-red" role="alert">{{ message }}</p>
-      {% endfor %}
-      <p class="text-gray">Showing:
-        {% if start_date and end_date %}
-          {{ start_date | format_date }} – {{ end_date | format_date }}
-        {% elif start_date %}
-          On or after {{ start_date | format_date }}
-        {% elif end_date %}
-          On or before {{ end_date | format_date }}
-        {% else %}
-          All time
-        {% endif %}
-      </p>
-      <p class="text-gray">Members with attendance records</p>
-
-      <div class="table-scroll">
-        <table class="hours-table">
-          <thead>
-            <tr>
-              <th scope="col">Member</th>
-              <th scope="col">Events attended</th>
-              <th scope="col">Approved hours</th>
-              <th scope="col">Pending hours</th>
-              <th scope="col">Missing checkouts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for member in members %}
-              <tr>
-                <td>
-                  <a href="/admin/hours/{{ member.user_id }}?start_date={{ (start_date or '') | urlencode }}&amp;end_date={{ (end_date or '') | urlencode }}&amp;search={{ search | urlencode }}">{{ member.name }}</a>
-                </td>
-                <td>{{ member.events }}</td>
-                <td>{{ member.approved_hours | round(2) }}</td>
-                <td>{{ member.pending_hours | round(2) }}</td>
-                <td>{{ member.missing_checkouts }}</td>
-              </tr>
-            {% else %}
-              <tr><td colspan="5">No attendance records match these filters.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      </section>
     </main>
 
     <script>
       const startDate = document.querySelector('#start_date');
       const endDate = document.querySelector('#end_date');
       const memberSearch = document.querySelector('#member-search');
+      const loadError = document.querySelector('#load-error');
+
+      function debounce(func, delay) {
+        let timeoutId;
+        return function(...args) {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => func.apply(this, args), delay);
+        };
+      }
 
       async function updateHours() {
         const params = new URLSearchParams({
@@ -93,20 +94,26 @@
           end_date: endDate.value,
           search: memberSearch.value
         });
-
-        const response = await fetch(`/admin/hours?${params}`);
-        if (!response.ok && response.status !== 400) return;
-        const html = await response.text();
-        const page = new DOMParser().parseFromString(html, 'text/html');
-        document.querySelector('#member-hours').innerHTML =
-          page.querySelector('#member-hours').innerHTML;
-        history.replaceState(null, '', `/admin/hours?${params}`);
+        loadError.hidden = true;
+        try {
+          const response = await fetch(`/admin/hours?${params}`);
+          // A 400 page still has the date errors to show
+          if (!response.ok && response.status !== 400) throw new Error(`Status ${response.status}`);
+          const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          for (const id of ['#member-hours', '#start-error', '#end-error']) {
+            document.querySelector(id).innerHTML = page.querySelector(id).innerHTML;
+          }
+          history.replaceState(null, '', `/admin/hours?${params}`);
+        } catch (error) {
+          console.error(error);
+          loadError.hidden = false;
+        }
       }
 
       startDate.addEventListener('change', updateHours);
       endDate.addEventListener('change', updateHours);
-      memberSearch.addEventListener('input', updateHours);
-      document.querySelector('#date-filter').addEventListener('submit', event => {
+      memberSearch.addEventListener('input', debounce(updateHours, 500));
+      document.querySelector('#hours-filter').addEventListener('submit', event => {
         event.preventDefault();
         updateHours();
       });
@@ -117,7 +124,6 @@
         updateHours();
       });
     </script>
-
 
     {% include 'footer.html' %}
   </body>

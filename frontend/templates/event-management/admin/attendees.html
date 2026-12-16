@@ -1,42 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <title>Attendees · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
-    <title>Rays of Hope</title>
     <link rel="stylesheet" href="/static/css/style.css">
   </head>
   <body>
     {% include 'header.html' %}
-    <main class="content">
-    <div class="header-row">
-      <h1 class="header-bold page-title">Attendees</h1>
-    </div>
 
-    <div class="attendee-stats">
-      <div class="button-shadow button-green stat-tile">
-        <p class="number-bold">{{ attending }}</p>
-        <p>Attending</p>
-      </div>
-      <div class="button-shadow button-yellow stat-tile">
-        <p class="number-bold">{{ pending }}</p>
-        <p>Pending</p>
-      </div>
-      <div class="button-shadow button-red stat-tile">
-        <p class="number-bold">{{ not_attending }}</p>
-        <p>Not Attending</p>
-      </div>
-    </div>
+    <main class="page-column">
+      <section class="box">
+        <h1 class="box-title">Attendees</h1>
+        <dl class="facts-box">
+          <div><dt>Event</dt><dd>{{ event.event_title }}</dd></div>
+        </dl>
+        <div class="status-counts">
+          <span class="status-label status-green">{{ attending }} attending</span>
+          <span class="status-label status-red">{{ not_attending }} not attending</span>
+          <span class="status-label">{{ no_response }} no response</span>
+        </div>
 
-    <!-- TODO: Search bar. -->
-
-    {% set pill_colors = {'Attending': 'button-green', 'Pending': 'button-yellow', 'Not Attending': 'button-red'} %}
-    {% for member in members %}
-      <div class="attendee-row">
-        <p class="subtext-bold text-dark-gray">{{ member.name }}</p>
-        <p class="caption status-pill {{ pill_colors.get(member.status, '') }}">{{ member.status }}</p>
-      </div>
-    {% endfor %}
+        {% set colors = {'Attending': 'status-green', 'Not Attending': 'status-red'} %}
+        {% if members %}
+          <table class="record-table">
+            <thead>
+              <tr><th scope="col">Member</th><th scope="col">Response</th></tr>
+            </thead>
+            <tbody>
+              {% for member in members %}
+                <tr>
+                  <td>{{ member.name }}</td>
+                  <td><span class="status-label {{ colors.get(member.status, '') }}">{{ member.status }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>No members yet.</p>
+        {% endif %}
+      </section>
     </main>
 
     {% include 'footer.html' %}

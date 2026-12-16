@@ -17,8 +17,8 @@ import logging
 import flask
 
 import auth
-import checkin
 import databasepostgresql as database
+import utils
 
 log = logging.getLogger(__name__)
 
@@ -124,8 +124,8 @@ def _with_seen(link, kind):
 def when_text(created_at):
     """'Today, 3:05 PM' / 'Yesterday, 9:40 AM' / 'Dec 1, 3:12 PM', in New York time.
     No %-d because windows strftime doesn't have it."""
-    local = created_at.astimezone(checkin.LOCAL_TIMEZONE)
-    today = datetime.datetime.now(checkin.LOCAL_TIMEZONE).date()
+    local = created_at.astimezone(utils.LOCAL_TIMEZONE)
+    today = utils.today()
     clock = local.strftime('%I:%M %p').lstrip('0')
     if local.date() == today:
         return 'Today, ' + clock
@@ -183,7 +183,7 @@ def event_updated(event):
 def hours_reviewed(user_id, event, approved, hours=None):
     if approved:
         title = 'Hours approved: ' + event['event_title']
-        body = '' if hours is None else str(hours) + ' hours added to your total.'
+        body = '' if hours is None else 'Your approved hours for this event: ' + str(hours)
     else:
         title = 'Hours not approved: ' + event['event_title']
         body = 'Contact an admin if you think this is a mistake.'

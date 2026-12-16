@@ -8,34 +8,36 @@
 </head>
 <body>
   {% include 'header.html' %}
-  <main class="content auth-layout auth-card">
-    <h1>My Profile</h1>
-    <form action="/my-profile" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="create-event-card">
-        Name
-        <input name="display_name" type="text"
-               value="{{ display_name|default(current_user.display_name or '') }}" autocomplete="name"
-               pattern=".*\S.*" title="Name can't be blank." required>
-      </label>
-      <label class="create-event-card">
-        Phone number
-        <input name="phone" type="tel" value="{{ phone|default(current_user.phone or '') }}"
-               autocomplete="tel" maxlength="50" aria-describedby="phone-hint{% if phone_error %} phone-error{% endif %}"
-               {% if phone_error %}aria-invalid="true"{% endif %}>
-        <small id="phone-hint">For numbers outside the U.S., start with + and the country code</small>
+  <main class="page-column">
+    <section class="box form-box">
+      <h1 class="box-title">My Profile</h1>
+      <dl class="facts-box profile-facts">
+        <div><dt>Email</dt><dd>{{ current_user.email }}</dd></div>
+        <div><dt>Role</dt><dd>{{ 'Admin' if current_user.is_admin else 'Volunteer' }}</dd></div>
+      </dl>
+      <form action="/my-profile" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-field">Name <span class="required">*</span>
+          <input name="display_name" type="text"
+            value="{{ display_name|default(current_user.display_name or '') }}" autocomplete="name"
+            pattern=".*\S.*" title="Name can't be blank." required>
+        </label>
+        <label class="form-field">Phone number
+          <input name="phone" type="tel" value="{{ phone|default(current_user.phone or '') }}"
+            autocomplete="tel" maxlength="50" aria-describedby="phone-hint{% if phone_error %} phone-error{% endif %}"
+            {% if phone_error %}aria-invalid="true"{% endif %}>
+        </label>
         {% if phone_error %}
-          <span id="phone-error" role="alert">Enter a valid phone number or leave this field blank.</span>
+          <p id="phone-error" class="text-red" role="alert">Enter a valid phone number or leave this field blank.</p>
         {% endif %}
-      </label>
-      <button type="submit" class="action-button action-primary">Save</button>
-    </form>
-    <p>Email: {{ current_user.email }}</p>
-    <p>Role: {{ 'Admin' if current_user.is_admin else 'Volunteer' }}</p>
-    <form action="/logout" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="button site-nav-button">Log out</button>
-    </form>
+        <p id="phone-hint" class="box-facts">For numbers outside the U.S., start with + and the country code</p>
+        <button type="submit" class="button button-yellow form-submit">Save</button>
+      </form>
+      <form action="/logout" method="post" class="box-buttons">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="button">Log out</button>
+      </form>
+    </section>
   </main>
   {% include 'footer.html' %}
 </body>

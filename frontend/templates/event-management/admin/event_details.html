@@ -1,30 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <title>Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
-    <title>Rays of Hope</title>
     <link rel="stylesheet" href="/static/css/style.css">
   </head>
   <body>
     {% include 'header.html' %}
 
-    {% if event.graphic_link %}
-      <img class="event-poster" src="{{ event.graphic_link }}" alt="Poster for {{ event.event_title }}">
+    {% set codes %}
+      <div class="codes-box">
+        <dl class="event-codes">
+          <div><dt>Check-in code</dt><dd>{{ event.checkin_code }}</dd></div>
+          <div><dt>Check-out code</dt><dd>{{ event.checkout_code }}</dd></div>
+        </dl>
+        {% if not ended %}
+          <button type="button" class="button button-red regenerate-button"
+            data-event-id="{{ event.event_id }}"
+            data-event-title="{{ event.event_title }}">Regenerate Codes</button>
+        {% endif %}
+      </div>
+      <p class="box-facts">Share each code at the event so volunteers can record their hours.</p>
+    {% endset %}
+    {% set buttons %}
+      <a href="/admin/events/{{ event.event_id }}/attendees" class="button button-yellow">View Attendees</a>
+      {% if not ended %}
+        <a href="/admin/events/{{ event.event_id }}/edit" class="button">Edit Event</a>
+      {% endif %}
+    {% endset %}
+
+    <main class="page-column">
+      {% include 'event-management/event_info.html' %}
+    </main>
+
+    {% if not ended %}
+      {% include 'event-management/admin/regenerate_dialog.html' %}
     {% endif %}
-
-    <h1 class="header-bold text-center">{{ event.event_title }}</h1>
-    <p class="text-gray text-center">{{ event.event_date | format_date }}, {{ event.start_time | format_time }}-{{ event.end_time | format_time }}</p>
-    <p class="subtext text-dark-gray text-center"><img src="/static/images/map.svg" alt="" class="icon-map">{{ event.event_locat }} · {{ event.attending }} {{ 'Member' if event.attending == 1 else 'Members' }} Attending</p>
-
-    {% include 'event-management/map.html' %}
-
-    <p class="text-center"><strong>About</strong></p>
-    <p class="text-center">{{ event.event_descrip }}</p>
-
-    <div class="button-row">
-      <a href="/admin/events/{{ event.event_id }}/attendees" class="button button-shadow home-button">View Attendees</a>
-    </div>
 
     {% include 'footer.html' %}
   </body>

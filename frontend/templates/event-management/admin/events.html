@@ -1,81 +1,78 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <title>Events · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
-    <title>Rays of Hope</title>
     <link rel="stylesheet" href="/static/css/style.css">
   </head>
   <body>
     {% include 'header.html' %}
-    <h1 class="header text-center">Hello {{ current_user.display_name }}!</h1>
 
-    {% include 'notifications/_strip.html' %}
+    <main class="page-column">
+      {% include 'notifications/_strip.html' %}
 
-    <div class="button-row">
-      <a href="/admin/events/create" class="button button-shadow home-button">Create an Event</a>
-      <a href="/admin/members" class="button button-shadow home-button">Manage Members</a>
-      <a href="/admin/hours" class="button button-shadow home-button">Volunteer Hours</a>
-    </div>
+      <section class="box">
+        <div class="box-heading">
+          <h1 class="box-title">Events</h1>
+          <a href="/admin/events/create" class="button button-green">Create Event</a>
+        </div>
 
-    <p class="section-pill">Events</p>
+        <nav class="event-tabs" aria-label="Event lists">
+          <a href="/admin/events?tab=upcoming"
+            class="event-tab {{ 'active' if tab == 'upcoming' }}"
+            {% if tab == 'upcoming' %}aria-current="page"{% endif %}>Current &amp; Upcoming</a>
+          <a href="/admin/events?tab=past"
+            class="event-tab {{ 'active' if tab == 'past' }}"
+            {% if tab == 'past' %}aria-current="page"{% endif %}>Past</a>
+          <a href="/admin/events?tab=pending"
+            class="event-tab {{ 'active' if tab == 'pending' }}"
+            {% if tab == 'pending' %}aria-current="page"{% endif %}>Pending Hours Approval</a>
+        </nav>
 
-    <nav class="event-tabs"  role="tablist" aria-label="Event lists">
-      <a
-        href="/admin/events?tab=upcoming"
-        class="event-tab tab-shadow {{ 'active' if tab == 'upcoming' else '' }}"
-        role="tab"
-        {% if tab == 'upcoming' %}aria-current="page"{% endif %}
-      >Current &amp; Upcoming</a>
-
-      <a
-        href="/admin/events?tab=past"
-        class="event-tab tab-shadow {{ 'active' if tab == 'past' else '' }}"
-        role="tab"
-        {% if tab == 'past' %}aria-current="page"{% endif %}
-      >Past</a>
-
-      <a
-        href="/admin/events?tab=pending"
-        class="event-tab tab-shadow {{ 'active' if tab == 'pending' else '' }}"
-        role="tab"
-        {% if tab == 'pending' %}aria-current="page"{% endif %}
-      >Pending Hours Approval</a>
-</nav>
-    
-    <br>
-
-    {% for event in admin_events %}
-      <div class="event-card">
-        {% if tab == 'upcoming' %}
-          <a href="/admin/events/{{ event.event_id }}/edit" class="button square-button button-green edit-button"><img src="/static/images/edit.svg"></a>
+        {% for event in admin_events %}
+          <article class="event-row">
+            <h2 class="box-title">{{ event.event_title }}</h2>
+            <dl class="event-facts">
+              <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}{{ ', ' ~ event.event_date[:4] if tab != 'upcoming' }}</dd></div>
+              <div><dt>Time</dt><dd>{{ event.start_time | format_time }} - {{ event.end_time | format_time }}</dd></div>
+              <div><dt>Location</dt><dd>{{ event.event_locat }}</dd></div>
+              <div><dt>Attending</dt><dd>{{ event.attending }}</dd></div>
+            </dl>
+            <div class="codes-box">
+              <dl class="event-codes">
+                <div><dt>Check-in code</dt><dd>{{ event.checkin_code }}</dd></div>
+                <div><dt>Check-out code</dt><dd>{{ event.checkout_code }}</dd></div>
+              </dl>
+              {% if tab == 'upcoming' %}
+                <button type="button" class="button button-red regenerate-button"
+                  data-event-id="{{ event.event_id }}"
+                  data-event-title="{{ event.event_title }}">Regenerate Codes</button>
+              {% endif %}
+            </div>
+            <div class="box-buttons">
+              {% if tab != 'upcoming' %}
+                <a href="/admin/events/{{ event.event_id }}/hours" class="button button-yellow">Review Hours</a>
+              {% endif %}
+              <a href="/admin/events/{{ event.event_id }}" class="button">View Details</a>
+              {% if tab == 'upcoming' %}
+                <a href="/admin/events/{{ event.event_id }}/edit" class="button button-yellow">Edit Event</a>
+              {% endif %}
+            </div>
+          </article>
         {% else %}
-          <a href="/admin/events/{{ event.event_id }}/hours" class="button event-card-button button-yellow">Review Hours</a>
-        {% endif %}
-        <!-- TODO: Button to lock/unlock codes. -->
-        <p class="text-gray">{{event.event_date | format_date}}, {{event.start_time | format_time}}-{{event.end_time | format_time}}</p>
-        <p class="header-bold">
-          <a href="/admin/events/{{ event.event_id }}" class="card-link">{{ event.event_title }}</a>
-        </p>
-        <p class="subtext text-dark-gray"><img src="/static/images/map.svg" alt="" class="icon-map">{{event.event_locat}} · {{event.attending}} {{'Member' if event.attending == 1 else 'Members'}} Attending</p>
-        <div class="code-card">
-          <p class="label">Private Check-in Code</p>
-          <p class="code">{{event.checkin_code}}</p>
-        </div>
-        <div class="code-card">
-          <p class="label">Private Check-out Code</p>
-          <p class="code">{{event.checkout_code}}</p>
-        </div>
-      </div>
-    {% else %}
-      {% if tab == 'pending' %}
-        <p class="text-gray text-center">No events awaiting hours approval. (Check-outs from an event show here once the event has ended.)</p>
-      {% elif tab == 'past' %}
-        <p class="text-gray text-center">No past events.</p>
-      {% else %}
-        <p class="text-gray text-center">No current or upcoming events.</p>
-      {% endif %}
-    {% endfor %}
+          {% if tab == 'pending' %}
+            <p>No events awaiting hours approval. (Check-outs from an event show here once the event has ended.)</p>
+          {% elif tab == 'past' %}
+            <p>No past events.</p>
+          {% else %}
+            <p>No current or upcoming events.</p>
+          {% endif %}
+        {% endfor %}
+      </section>
+    </main>
+
+    {% include 'event-management/admin/regenerate_dialog.html' %}
 
     {% include 'footer.html' %}
   </body>

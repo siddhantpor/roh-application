@@ -8,24 +8,28 @@
   </head>
   <body>
     {% include 'header.html' %}
-    <main class="content">
-      <div class="header-row">
-        <h1 class="header-bold page-title">{{ 'Edit Post' if post else 'Create Post' }}</h1>
-      </div>
-      <br>
-      <form method="post" enctype="multipart/form-data" id="post-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="create-event-card">
-          <strong>Title <span class="text-red">*</span></strong>
-          <input type="text" name="post_title" placeholder="e.g., Thank you for a great food drive!" value="{{ values.get('post_title', '') }}" required>
-        </label>
-        <label class="create-event-card">
-          <strong>Post</strong>
-          <textarea name="body" placeholder="Share an update with the members." maxlength="4000">{{ values.get('body', '') }}</textarea>
-        </label>
-        {% if post and post.images %}
-          <div class="create-event-card">
-            <strong>Current Image(s)</strong>
+    {% macro field_error(name) %}
+      <p id="{{ name }}-error" class="text-red" role="alert">{{ errors.get(name, '') }}</p>
+    {% endmacro %}
+
+    <main class="page-column">
+      <section class="box form-box">
+        <h1 class="box-title">{{ 'Edit Post' if post else 'Create Post' }}</h1>
+        <form method="post" enctype="multipart/form-data" id="post-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <label class="form-field">Title <span class="required">*</span>
+            <input type="text" name="post_title" placeholder="e.g., Thank you for a great food drive!" value="{{ values.get('post_title', '') }}" required>
+          </label>
+          {{ field_error('post_title') }}
+
+          <label class="form-field">Post
+            <textarea name="body" placeholder="Share an update with the members." maxlength="4000">{{ values.get('body', '') }}</textarea>
+          </label>
+          {{ field_error('body') }}
+
+          {% if post and post.images %}
+            <p class="form-field">Current Image(s)</p>
             <div class="post-image-previews">
               {% for image in post.images %}
                 <div class="post-image-preview">
@@ -37,32 +41,32 @@
                 </div>
               {% endfor %}
             </div>
-          </div>
-        {% endif %}
-        <div class="create-event-card">
-          <label for="post-images"><strong>Image(s)</strong></label>
-          <input id="post-images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp"
-                 aria-describedby="post-image-limits post-image-error" multiple>
-          <button type="button" id="add-images" class="button button-shadow post-image-button" hidden>Add images</button>
-          <p id="image-count" class="subtext" aria-live="polite"></p>
+          {% endif %}
+
+          <label class="form-field">Image(s)
+            <input id="post-images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp"
+              aria-describedby="post-image-limits images-error" multiple>
+          </label>
+          <p><button type="button" id="add-images" class="button post-image-button" hidden>Add images</button></p>
+          <p id="image-count" class="box-facts" aria-live="polite"></p>
           <div id="image-previews" class="post-image-previews"></div>
-          <p id="post-image-limits" class="subtext">JPEG, PNG, or WebP. Up to {{ config.POST_MAX_IMAGES }} images per post and {{ config.IMAGE_MAX_MB }} MB per image. New images can total up to {{ config.POST_UPLOAD_MAX_MB }} MB per upload. Images must be 25 megapixels or smaller.</p>
-          <p id="post-image-error" class="text-red subtext" role="alert">{{ errors.get('images', '') }}</p>
-        </div>
-        <p class="text-gray subtext">Include post text, images, or both. A title is required.</p>
-        <button type="submit" class="button create-event-button button-yellow">{{ 'Save Changes' if post else 'Publish Post' }}</button>
-      </form>
+          <p id="post-image-limits" class="box-facts">JPEG, PNG, or WebP. Up to {{ config.POST_MAX_IMAGES }} images per post, {{ config.IMAGE_MAX_MB }} MB each and 25 megapixels or smaller.</p>
+          {{ field_error('images') }}
+
+          <button type="submit" class="button button-yellow form-submit">{{ 'Save Changes' if post else 'Publish Post' }}</button>
+        </form>
+      </section>
     </main>
+
     {% include 'footer.html' %}
       <script>
         const imageInput = document.getElementById('post-images');
         const addImages = document.getElementById('add-images');
         const previews = document.getElementById('image-previews');
         const imageCount = document.getElementById('image-count');
-        const imageError = document.getElementById('post-image-error');
+        const imageError = document.getElementById('images-error');
         const maxImages = {{ config.POST_MAX_IMAGES | tojson }};
         const maxImageMB = {{ config.IMAGE_MAX_MB | tojson }};
-        const maxUploadMB = {{ config.POST_UPLOAD_MAX_MB | tojson }};
         const selectedImages = [];
 
         imageInput.hidden = true;
@@ -87,11 +91,11 @@
             image.src = URL.createObjectURL(file);
             image.alt = '';
             const filename = document.createElement('p');
-            filename.className = 'post-image-filename subtext';
+            filename.className = 'post-image-filename box-facts';
             filename.textContent = file.name;
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.className = 'button button-shadow post-image-button';
+            remove.className = 'button post-image-button';
             remove.textContent = 'Remove';
             remove.setAttribute('aria-label', 'Remove ' + file.name);
             remove.addEventListener('click', () => {
@@ -108,12 +112,12 @@
           selectedImages.push(...imageInput.files);
           updateImages();
           validateImages();
-          body.setCustomValidity('');
+          bodyError.textContent = '';
         });
 
         const form = document.getElementById('post-form');
         const body = form.elements.body;
-        const serverErrors = {{ errors | tojson }};
+        const bodyError = document.getElementById('body-error');
 
         function keptImageCount() {
           return form.querySelectorAll('input[name="remove_images"]:not(:checked)').length;
@@ -121,23 +125,25 @@
 
         function validateImages() {
           const oversized = selectedImages.find(file => file.size > maxImageMB * 1024 * 1024);
-          const totalSize = selectedImages.reduce((bytes, file) => bytes + file.size, 0);
           if (oversized) {
             imageError.textContent = oversized.name + ' exceeds ' + maxImageMB + ' MB. Remove it or choose a smaller image.';
           } else if (selectedImages.length && keptImageCount() + selectedImages.length > maxImages) {
             imageError.textContent = 'Keep at most ' + maxImages + ' images per post, including existing images.';
-          } else if (totalSize > maxUploadMB * 1024 * 1024) {
-            imageError.textContent = 'New images must total ' + maxUploadMB + ' MB or less per upload.';
           } else {
             imageError.textContent = '';
           }
           return !imageError.textContent;
         }
 
-        form.addEventListener('input', (event) => event.target.setCustomValidity(''));
+        // Clear a text field's old error once it is edited
+        for (const name of ['post_title', 'body']) {
+          form.elements[name].addEventListener('input', () => {
+            document.getElementById(`${name}-error`).textContent = '';
+          });
+        }
         form.addEventListener('change', (event) => {
           if (event.target.name === 'remove_images') {
-            body.setCustomValidity('');
+            bodyError.textContent = '';
             validateImages();
           }
         });
@@ -149,16 +155,13 @@
           }
           if (body.value.trim() || selectedImages.length || keptImageCount()) return;
           event.preventDefault();
-          body.setCustomValidity('Include post text, images, or both.');
-          form.reportValidity();
+          bodyError.textContent = 'Include post text, images, or both.';
+          body.focus();
         });
 
-        Object.keys(serverErrors).forEach((name) => {
-          if (name === 'images') return;
-          const field = form.elements[name];
-          if (field) field.setCustomValidity(serverErrors[name]);
-        });
-        if (Object.keys(serverErrors).length) form.reportValidity();
+        // After a failed save, scroll to the first error
+        const firstError = form.querySelector('.text-red:not(:empty)');
+        if (firstError) firstError.scrollIntoView({ block: 'center' });
       </script>
   </body>
 </html>

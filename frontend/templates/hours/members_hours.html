@@ -1,126 +1,107 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Rays of Hope</title>
+    <title>My Hours · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
     <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/check-in.css">
   </head>
   <body>
     {% include 'header.html' %}
-    <main class="hours-page">
-    <h1 class="header text-center">My Hours</h1>
 
-    <div class="green-card">
-        <p class="header-bold text-center" id="total-hours"> {{ hours | round(2) }} Hours </p>
-      <p class ="subtext text-center" id="total-events"> Across {{ events }} events</p>
-    </div>
-
-    <div>
-        <form method="get" id="date-filter" enctype="multipart/form-data">
-            <div class="create-event-card-row">
-                <label class="create-event-card">
-                <strong>Start Date <span class="text-red">*</span></strong>
-                <input type="date" name="start_date" id="start_date">
-                </label>
-
-                <label class="create-event-card">
-                <strong>End Date <span class="text-red">*</span></strong>
-                <input type="date" name="end_date" id="end_date">
-                </label>
-              </div>
+    <main class="page-column">
+      <section class="box">
+        <h1 class="box-title">Hours by Event</h1>
+        <form id="date-filter" class="form-row">
+          <label class="form-field">Start Date
+            <input type="date" name="start_date" id="start_date" value="{{ start_date }}">
+          </label>
+          <div>
+            <label class="form-field">End Date
+              <input type="date" name="end_date" id="end_date" value="{{ end_date }}">
+            </label>
+            <p id="date-error" class="text-red" role="alert" hidden>End date must be on or after the start date.</p>
+          </div>
         </form>
-    </div>
+        <div class="box-buttons">
+          <button type="button" id="clear-filters" class="button">Clear Filters</button>
+        </div>
+        <p id="load-error" class="text-red" role="alert" hidden>Could not load your hours. Please try again.</p>
 
-    <div>
-      <p id="date-error" class="text-center text-red" role="alert" hidden>
-        End date must be on or after the start date.
-      </p>
-    </div>
-
-    <a id="download-pdf"
-      class="button button-yellow button-center"
-      href="/member/hours/pdf"
-      target="_blank"
-      rel="noopener">
-      Download Certificate
-    </a>
+        <div id="hours-results">
+          <p><strong>{{ hours | round(2) }} approved hours</strong></p>
+          {% if attendance %}
+            <table class="record-table">
+              <thead>
+                <tr><th scope="col">Event</th><th scope="col">Hours</th></tr>
+              </thead>
+              <tbody>
+                {% for event in attendance %}
+                  <tr>
+                    <td>
+                      <strong>{{ event.event_title }}</strong>
+                      <div class="box-facts">{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }}</div>
+                    </td>
+                    <td>{{ '—' if event.hours is none else event.hours | round(2) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <p>No approved hours{{ ' for these dates' if start_date or end_date else ' yet' }}.</p>
+          {% endif %}
+          <div class="box-buttons">
+            <a class="button button-yellow" target="_blank" rel="noopener"
+              href="/member/hours/pdf?start_date={{ start_date | urlencode }}&amp;end_date={{ end_date | urlencode }}">Download Certificate</a>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <script>
-        const startDate = document.querySelector('#start_date');
-        const endDate = document.querySelector('#end_date');
-        const downloadLink = document.querySelector('#download-pdf');
-        const dateError = document.querySelector('#date-error');
+      const startDate = document.querySelector('#start_date');
+      const endDate = document.querySelector('#end_date');
+      const results = document.querySelector('#hours-results');
+      const dateError = document.querySelector('#date-error');
+      const loadError = document.querySelector('#load-error');
 
-        async function updateHours() {
-          const invalidRange =
-            startDate.value &&
-            endDate.value &&
-            endDate.value < startDate.value;
+      async function updateHours() {
+        const invalidRange = startDate.value && endDate.value && endDate.value < startDate.value;
+        dateError.hidden = !invalidRange;
+        loadError.hidden = true;
+        // Hide the old list and certificate
+        results.hidden = true;
+        if (invalidRange) return;
 
-          dateError.hidden = !invalidRange;
-          if (invalidRange) return;
-
-          const params = new URLSearchParams({
-            start_date: startDate.value,
-            end_date: endDate.value,
-            ajax: '1'
-          });
-
+        const params = new URLSearchParams({
+          start_date: startDate.value,
+          end_date: endDate.value
+        });
+        try {
           const response = await fetch(`/member/hours?${params}`);
-          if (!response.ok) return;
-
-          const data = await response.json();
-
-          document.querySelector('#total-hours').textContent = `${Math.round(data.hours * 100) / 100} Hours`;
-          document.querySelector('#total-events').textContent = `Across ${data.events} events`;
-
-          document.querySelector('#event-list').innerHTML = data.attendance.map(event => `
-            <div class="event-card">
-              <p class="button event-card-button button-green">${Math.round((event.hours ?? 0) * 100) / 100} hours</p>
-              <p class="header-bold">
-                <a href="/member/events/${event.event_id}" class="card-link">${event.event_title}</a>
-              </p>
-              <p class="text-gray">${event.event_date}</p>
-            </div>
-          `).join('')
+          if (!response.ok) throw new Error(`Status ${response.status}`);
+          const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          results.innerHTML = page.querySelector('#hours-results').innerHTML;
+          results.hidden = false;
+          history.replaceState(null, '', `/member/hours?${params}`);
+        } catch (error) {
+          console.error(error);
+          loadError.hidden = false;
         }
-       function updateForDateChange() {
-          updateHours();
-          updateDownloadLink();
-        }
+      }
 
-        startDate.addEventListener('change', updateForDateChange);
-        endDate.addEventListener('change', updateForDateChange);
-
-
-        function updateDownloadLink() {
-          const params = new URLSearchParams();
-
-          if (startDate.value) params.set('start_date', startDate.value);
-          if (endDate.value) params.set('end_date', endDate.value);
-
-          downloadLink.href = `/member/hours/pdf?${params}`;
-        }
-
-         updateDownloadLink();
+      startDate.addEventListener('change', updateHours);
+      endDate.addEventListener('change', updateHours);
+      document.querySelector('#date-filter').addEventListener('submit', event => {
+        event.preventDefault();
+        updateHours();
+      });
+      document.querySelector('#clear-filters').addEventListener('click', () => {
+        startDate.value = '';
+        endDate.value = '';
+        updateHours();
+      });
     </script>
-
-    <div class="header-bold hours-section-title">
-        Hours by Event
-    </div>
-
-    <div id="event-list">
-    {% for event in member_attendance %}
-      <div class="event-card">
-        <p class="button event-card-button button-green"> {{ event.hours | round(2) }} hours </p>
-        <p class="header-bold"><a href="/member/events/{{ event.event_id }}" class="card-link">{{ event.event_title }}</a></p>
-        <p class="text-gray">{{ event.event_date | format_date }}</p>
-      </div>
-    {% endfor %}
-    </div>
-    </main>
 
     {% include 'footer.html' %}
   </body>

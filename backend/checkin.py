@@ -1,38 +1,17 @@
-#!/usr/bin/env python
+"""Routes for check-in, check-out, event codes, and hours review.
 
-#-----------------------------------------------------------------------
-# checkin.py
-# Routes for check-in / check-out / review hours. Registered with
-# init(app) so they can go on any Flask app. GET handlers render a
-# page; POST handlers validate, write, and redirect back.
-#
-# Screens: S10 member check-in (3 states), S6 admin codes,
-# S11a admin review list, S11b admin edit one entry.
-#
-# TODO: check-in window (~15 min before event start); currently any time.
-#-----------------------------------------------------------------------
-
+TODO: check-in window (~15 min before event start); currently any time.
+"""
 import datetime
-import zoneinfo
 import secrets
 from pathlib import Path
 import flask
 import auth
 import databasepostgresql as database
 import notifications
+import utils
 
-#-----------------------------------------------------------------------
-# Design choices (see README.md, "Design choices")
-#-----------------------------------------------------------------------
-
-# Times are stored in UTC and shown in this zone.
-LOCAL_TIMEZONE = zoneinfo.ZoneInfo('America/New_York')
-
-# Codes: 6 chars, no 0/O or 1/I (easy to misread when read aloud).
-CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-CODE_LENGTH = 6
-
-# trying with human readable words
+# Event codes are a word from the list followed by two digits, e.g. APPLE42.
 CODE_NUMBERS = '0123456789'
 NUMS_LENGTH = 2
 with open(Path(__file__).with_name('eff_large_wordlist.txt')) as f:
@@ -43,19 +22,14 @@ with open(Path(__file__).with_name('eff_large_wordlist.txt')) as f:
 #-----------------------------------------------------------------------
 
 def init(app):
-
-    # Member side (S10)
-    app.add_url_rule('/member/events/<int:event_id>/checkin',
-        'member_checkin', member_checkin, methods=['GET'])
+    # Member side
     app.add_url_rule('/member/events/<int:event_id>/handlecheckin',
         'handle_member_checkin', handle_member_checkin, methods=['POST'])
     app.add_url_rule('/member/events/<int:event_id>/handlecheckout',
         'handle_member_checkout', handle_member_checkout,
         methods=['POST'])
 
-    # Admin side (S6, S11a, S11b)
-    app.add_url_rule('/admin/events/<int:event_id>/codes',
-        'admin_codes', admin_codes, methods=['GET'])
+    # Admin side
     app.add_url_rule('/admin/events/<int:event_id>/handlecodes',
         'handle_admin_codes', handle_admin_codes, methods=['POST'])
     app.add_url_rule('/admin/events/<int:event_id>/hours',
@@ -65,72 +39,17 @@ def init(app):
     app.add_url_rule('/admin/events/<int:event_id>/handleapproveall',
         'handle_admin_approve_all', handle_admin_approve_all,
         methods=['POST'])
-    app.add_url_rule('/admin/events/<int:event_id>/hours/<int:user_id>',
-        'admin_edit_hours', admin_edit_hours, methods=['GET'])
     app.add_url_rule(
         '/admin/events/<int:event_id>/hours/<int:user_id>/handleedit',
         'handle_admin_edit_hours', handle_admin_edit_hours,
         methods=['POST'])
 
 #-----------------------------------------------------------------------
-# Member: one page, three states (S10)
-#-----------------------------------------------------------------------
-
-def member_checkin(event_id):
-
-    auth.authenticate_member()
-    username = auth.get_username()
-    user_id = auth.get_user()['user_id']
-
-    event = database.get_event(event_id)
-    if event is None:
-        flask.abort(404)
-
-    checkin = database.get_checkin(user_id, event_id)
-    checkout = database.get_checkout(user_id, event_id)
-
-    # Only attendees can see the check-in form (existing records stay visible).
-    if checkin is None and database.get_rsvp(user_id, event_id) is not True:
-        return flask.redirect(flask.url_for('member_event_detail',
-            event_id=event_id))
-
-    if checkin is None:
-        state = 'not_checked_in'
-    elif checkout is None:
-        state = 'checked_in'
-    else:
-        state = 'checked_out'
-
-    checkin_display = None
-    checkout_display = None
-    duration_display = None
-    if checkin is not None:
-        checkin_display = _format_time(checkin['time'])
-        if checkout is None:
-            duration_display = _format_duration(
-                _hours_between(checkin['time'], _now_utc()))
-        else:
-            checkout_display = _format_time(checkout['time'])
-            duration_display = _format_duration(
-                _hours_between(checkin['time'], checkout['time']))
-
-    msg = flask.request.args.get('msg')
-    if msg is None:
-        msg = ''
-
-    html_code = flask.render_template('check-in/member/checkin.html',
-        username=username, event=event, state=state,
-        checkin_display=checkin_display,
-        checkout_display=checkout_display,
-        duration_display=duration_display,
-        event_when=_format_event_when(event), msg=msg)
-    response = flask.make_response(html_code)
-    return response
-
+# Member: check in and check out
 #-----------------------------------------------------------------------
 
 def handle_member_checkin(event_id):
-
+    """Check the member in if they RSVP'd and entered the right code."""
     auth.authenticate_member()
     user_id = auth.get_user()['user_id']
 
@@ -138,149 +57,154 @@ def handle_member_checkin(event_id):
     if event is None:
         flask.abort(404)
 
-    code = flask.request.form.get('code')
     if database.get_rsvp(user_id, event_id) is not True:
-        msg = ('You can only check in to events you\'re attending. '
+        return _redirect_to_event_card(event_id,
+            'You can only check in to events you\'re attending. '
             'RSVP "going" first.')
-    elif (code is None) or (code.strip() == ''):
-        msg = 'Enter the check-in code.'
-    elif event['checkin_code'] is None:
-        msg = ('This event has no check-in code yet. '
-            'Ask a director.')
-    elif _clean_code(code) != _clean_code(event['checkin_code']):
-        msg = (f'That code doesn\'t match {event["event_title"]}. '
-            'Check the spelling, or ask a director.')
-    else:
-        successful = database.add_checkin(user_id, event_id, _now_utc())
-        if not successful:
-            msg = 'You already checked in to this event.'
-        else:
-            msg = ''
 
-    # Redirect so a refresh doesn't resubmit the form.
-    return _redirect_after_member_post(event_id, msg)
+    error = _code_error(flask.request.form.get('code', ''),
+        event['checkin_code'], 'check-in', event['event_title'])
+    if error:
+        return _redirect_to_event_card(event_id, error)
 
-#-----------------------------------------------------------------------
+    if not database.add_checkin(user_id, event_id, _now_utc()):
+        return _redirect_to_event_card(event_id,
+            'You already checked in to this event.')
+    return _redirect_to_event_card(event_id)
+
 
 def handle_member_checkout(event_id):
-
+    """Check the member out and tell the admins there are hours to review."""
     auth.authenticate_member()
-    user_id = auth.get_user()['user_id']
+    user = auth.get_user()
+    user_id = user['user_id']
 
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
 
-    code = flask.request.form.get('code')
-    if (code is None) or (code.strip() == ''):
-        msg = 'Enter the check-out code.'
-    elif event['checkout_code'] is None:
-        msg = ('This event has no check-out code yet. '
-            'Ask a director.')
-    elif _clean_code(code) != _clean_code(event['checkout_code']):
-        msg = (f'That code doesn\'t match {event["event_title"]}. '
-            'Check the spelling, or ask a director.')
-    elif database.get_checkin(user_id, event_id) is None:
-        msg = 'You never checked in to this event.'
-    else:
-        successful = database.add_checkout(user_id, event_id, _now_utc())
-        if not successful:
-            msg = 'You already checked out of this event.'
-        else:
-            msg = ''
-            user = auth.get_user()
-            notifications.hours_to_review(user['display_name'] or user['email'], event)
+    error = _code_error(flask.request.form.get('code', ''),
+        event['checkout_code'], 'check-out', event['event_title'])
+    if error:
+        return _redirect_to_event_card(event_id, error)
 
-    return _redirect_after_member_post(event_id, msg)
+    if database.get_checkin(user_id, event_id) is None:
+        return _redirect_to_event_card(event_id,
+            'You never checked in to this event.')
+
+    checkout_time = _now_utc()
+    is_late = event['event_date'] < utils.today().isoformat()
+    if is_late:
+        # code entered after event EOD defaults to event end time
+        checkout_time = _to_utc(event['event_date'] + 'T' + event['end_time'])
+    if not database.add_checkout(user_id, event_id, checkout_time):
+        return _redirect_to_event_card(event_id,
+            'You already checked out of this event.')
+
+    notifications.hours_to_review(user['display_name'] or user['email'], event)
+    if is_late:
+        flask.flash(f"Checked out of {event['event_title']}. Waiting for admin approval.")
+        return flask.redirect(flask.url_for('member_events'))
+    return _redirect_to_event_card(event_id)
+
+
+def _code_error(entered, expected, kind, event_title):
+    """Return an error message for a wrong or missing code, or ''."""
+    if not entered.strip():
+        return f'Enter the {kind} code.'
+    if expected is None:
+        return f'This event has no {kind} code yet. Ask an admin member.'
+    if _clean_code(entered) != _clean_code(expected):
+        return (f"That code doesn't match {event_title}. "
+            'Check the spelling, or ask an admin member.')
+    return ''
+
+
+def _redirect_to_event_card(event_id, msg=''):
+    """Go back to the event's card on the events list, with any error.
+
+    Redirecting means a refresh doesn't resubmit the form.
+    """
+    args = {'_anchor': f'event-{event_id}'}
+    if msg:
+        args['msg'] = msg
+        args['msg_event_id'] = event_id
+    return flask.redirect(flask.url_for('member_events', **args))
 
 #-----------------------------------------------------------------------
-# Admin: codes (S6)
-#-----------------------------------------------------------------------
-
-def admin_codes(event_id):
-
-    auth.authenticate_admin()
-    username = auth.get_username()
-
-    event = database.get_event(event_id)
-    if event is None:
-        flask.abort(404)
-
-    html_code = flask.render_template('check-in/admin/codes.html',
-        username=username, event=event,
-        event_when=_format_event_when(event))
-    response = flask.make_response(html_code)
-    return response
-
+# Admin: codes
 #-----------------------------------------------------------------------
 
 def handle_admin_codes(event_id):
+    """Replace the check-in code, the check-out code, or both.
 
+    Members who already checked in are not affected.
+    """
     auth.authenticate_admin()
 
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
 
-    # Replaces both codes; existing check-in records are unaffected.
-    checkin_code, checkout_code = generate_code_pair()
+    which = flask.request.form.get('which', 'both')
+    if which == 'checkin' and event['checkout_code']:
+        checkout_code = event['checkout_code']
+        checkin_code = _generate_code(different_from=checkout_code)
+    elif which == 'checkout' and event['checkin_code']:
+        checkin_code = event['checkin_code']
+        checkout_code = _generate_code(different_from=checkin_code)
+    else:
+        which = 'both'
+        checkin_code, checkout_code = generate_code_pair()
     database.set_event_codes(event_id, checkin_code, checkout_code)
 
-    return flask.redirect(flask.url_for('admin_codes', event_id=event_id))
+    label = {'checkin': 'check-in code', 'checkout': 'check-out code',
+        'both': 'check-in and check-out codes'}[which]
+    flask.flash('New ' + label + ' generated for '
+        + event['event_title'] + '.')
+    if flask.request.form.get('from_details') == 'yes':
+        return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
+    return flask.redirect(flask.url_for('events'))
 
 #-----------------------------------------------------------------------
-# Admin: review hours list (S11a)
+# Admin: review hours list
 #-----------------------------------------------------------------------
 
 def admin_hours(event_id):
-
+    """Show an event's attendance so an admin can approve or edit hours."""
     auth.authenticate_admin()
-    username = auth.get_username()
 
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
 
-    # S11a sections: "ready" = has a check-out, "still in" = no check-out.
-    ready = []
-    still_in = []
-    for record in database.get_attendance(event_id):
-        _add_display_fields(record)
-        if record['checkout_time'] is None:
-            still_in.append(record)
-        else:
-            ready.append(record)
-    unapproved = [r for r in ready if not r['approved']]
+    records = database.get_attendance(event_id)
+    for record in records:
+        record['checkin_display'] = _format_time(record['checkin_time'])
+        record['checkout_display'] = _format_time(record['checkout_time'])
+        record['checkin_input'] = to_local(record['checkin_time'])
+        record['checkout_input'] = to_local(record['checkout_time'])
+        record['approved'] = record['checkin_approved'] and record['checkout_approved']
+    # Missing check-outs first, then pending, then approved
+    records.sort(key=lambda r: (r['checkout_time'] is not None, r['approved']))
 
-    msg = flask.request.args.get('msg')
-    if msg is None:
-        msg = ''
+    missing = sum(r['checkout_time'] is None for r in records)
+    approved = sum(r['approved'] for r in records)
+    return flask.render_template('check-in/admin/hours.html',
+        event=event, records=records, missing=missing, approved=approved,
+        pending=len(records) - missing - approved)
 
-    html_code = flask.render_template('check-in/admin/hours.html',
-        username=username, event=event,
-        event_when=_format_event_when(event),
-        ready=ready, still_in=still_in,
-        unapproved_count=len(unapproved), msg=msg)
-    response = flask.make_response(html_code)
-    return response
-
-#-----------------------------------------------------------------------
 
 def handle_admin_approve(event_id):
-
-    # Approve one row as-is.
-
+    """Approve one member's recorded times as they are."""
     auth.authenticate_admin()
 
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
 
-    user_id = flask.request.form.get('user_id')
-    record = None
-    if (user_id is not None) and user_id.isdigit():
-        record = _get_attendance_record(event_id, int(user_id))
-
+    user_id = flask.request.form.get('user_id', type=int)
+    record = _get_attendance_record(event_id, user_id)
     if record is None:
         msg = 'The approval was unsuccessful: no such entry'
     elif record['checkout_time'] is None:
@@ -292,15 +216,12 @@ def handle_admin_approve(event_id):
         notifications.hours_reviewed(record['user_id'], event, True, record['hours'])
         msg = f'Approved {record["display_name"]}'
 
-    return flask.redirect(
-        flask.url_for('admin_hours', event_id=event_id, msg=msg))
+    flask.flash(msg)
+    return flask.redirect(flask.url_for('admin_hours', event_id=event_id))
 
-#-----------------------------------------------------------------------
 
 def handle_admin_approve_all(event_id):
-
-    # Approve every ready, not-yet-approved row.
-
+    """Approve every entry that has a check-out and isn't approved yet."""
     auth.authenticate_admin()
 
     event = database.get_event(event_id)
@@ -318,47 +239,18 @@ def handle_admin_approve_all(event_id):
         notifications.hours_reviewed(record['user_id'], event, True, record['hours'])
         count += 1
 
-    msg = f'Approved {count} entries'
-    return flask.redirect(
-        flask.url_for('admin_hours', event_id=event_id, msg=msg))
+    flask.flash(f'Approved {count} entries')
+    return flask.redirect(flask.url_for('admin_hours', event_id=event_id))
 
 #-----------------------------------------------------------------------
-# Admin: edit one member's hours (S11b)
-#-----------------------------------------------------------------------
-
-def admin_edit_hours(event_id, user_id):
-
-    auth.authenticate_admin()
-    username = auth.get_username()
-
-    event = database.get_event(event_id)
-    if event is None:
-        flask.abort(404)
-
-    record = _get_attendance_record(event_id, user_id)
-    if record is None:
-        flask.abort(404)
-    _add_display_fields(record)
-
-    msg = flask.request.args.get('msg')
-    if msg is None:
-        msg = ''
-
-    values = {'checkin_time': record['checkin_input'],
-        'checkout_time': record['checkout_input']}
-    html_code = flask.render_template('check-in/admin/edit_hours.html',
-        username=username, event=event,
-        event_when=_format_event_when(event), record=record, msg=msg,
-        values=values, errors={})
-    response = flask.make_response(html_code)
-    return response
-
+# Admin: edit one member's hours
 #-----------------------------------------------------------------------
 
 def handle_admin_edit_hours(event_id, user_id):
+    """Save and approve corrected times, or reject (delete) the entry.
 
-    # Both S11b buttons post here: action=save or action=reject.
-
+    The Edit Hours pop-up calls this, then reloads its page to show the message.
+    """
     auth.authenticate_admin()
 
     event = database.get_event(event_id)
@@ -369,40 +261,31 @@ def handle_admin_edit_hours(event_id, user_id):
     if record is None:
         flask.abort(404)
 
-    action = flask.request.form.get('action')
-
-    if action == 'reject':
+    if flask.request.form.get('action') == 'reject':
         # Delete both records; the member can check in again.
         database.update_attendance(user_id, event_id, None, None, False)
         notifications.hours_reviewed(user_id, event, False)
-        msg = f'Rejected {record["display_name"]}\'s entry'
-        return flask.redirect(
-            flask.url_for('admin_hours', event_id=event_id, msg=msg))
+        flask.flash(f'Rejected {record["display_name"]}\'s entry')
+        return '', 204
 
     values = {key: flask.request.form.get(key, '').strip()
         for key in ('checkin_time', 'checkout_time')}
     errors = _validate_edit_hours(values)
     if errors:
-        _add_display_fields(record)
-        html_code = flask.render_template('check-in/admin/edit_hours.html',
-            username=auth.get_username(), event=event,
-            event_when=_format_event_when(event), record=record, msg='',
-            values=values, errors=errors)
-        return flask.make_response(html_code, 400)
+        return flask.jsonify({'errors': errors}), 400
 
     checkin_time = _to_utc(values['checkin_time'])
     checkout_time = _to_utc(values['checkout_time'])
     database.update_attendance(user_id, event_id,
         checkin_time, checkout_time, True)
     notifications.hours_reviewed(user_id, event, True,
-        _hours_between(checkin_time, checkout_time))
-    msg = f'Saved and approved {record["display_name"]}'
-    return flask.redirect(
-        flask.url_for('admin_hours', event_id=event_id, msg=msg))
+        database.hours_between(checkin_time, checkout_time))
+    flask.flash(f'Saved and approved {record["display_name"]}')
+    return '', 204
 
-#-----------------------------------------------------------------------
 
 def _validate_edit_hours(values):
+    """Return {field name: error message}; empty if the times are valid."""
     errors = {}
     times = {}
     for key, missing_msg, invalid_msg in (
@@ -426,189 +309,84 @@ def _validate_edit_hours(values):
 # Helpers
 #-----------------------------------------------------------------------
 
-def card_state(user_id, event_id):
+def card_state(attendance):
+    """Return the check-in status for one event card on /member/events.
 
-    # Check-in status for one event card on /member/events.
-    checkin = database.get_checkin(user_id, event_id)
-    checkout = database.get_checkout(user_id, event_id)
-    if checkin is None:
+    attendance is one event's entry from database.get_attendance_for_user.
+    """
+    checkin_display = _format_time(attendance.get('checkin_time'))
+    checkout_display = _format_time(attendance.get('checkout_time'))
+    if checkin_display is None:
         return {'state': 'not_checked_in'}
-    if checkout is None:
-        return {'state': 'checked_in',
-            'checkin_display': _format_time(checkin['time'])}
-    return {'state': 'checked_out',
-        'checkin_display': _format_time(checkin['time']),
-        'checkout_display': _format_time(checkout['time'])}
+    if checkout_display is None:
+        return {'state': 'checked_in', 'checkin_display': checkin_display}
+    return {'state': 'checked_out', 'checkin_display': checkin_display,
+        'checkout_display': checkout_display, 'approved': attendance['approved']}
 
-#-----------------------------------------------------------------------
-
-def _redirect_after_member_post(event_id, msg):
-
-    # Forms on the events list send back=events; go back to that list.
-    # (Only a fixed flag is accepted, never a URL: no open redirect.)
-    if flask.request.form.get('back') == 'events':
-        args = {'_anchor': f'event-{event_id}'}
-        if msg != '':
-            args['msg'] = msg
-            args['msg_event_id'] = event_id
-        return flask.redirect(flask.url_for('member_events', **args))
-    return flask.redirect(_member_url(event_id, msg))
-
-#-----------------------------------------------------------------------
-
-def _member_url(event_id, msg):
-
-    if msg == '':
-        return flask.url_for('member_checkin', event_id=event_id)
-    return flask.url_for('member_checkin', event_id=event_id, msg=msg)
-
-#-----------------------------------------------------------------------
 
 def _get_attendance_record(event_id, user_id):
-
+    """Return one member's attendance for an event, or None."""
     for record in database.get_attendance(event_id):
         if record['user_id'] == user_id:
             return record
     return None
 
-#-----------------------------------------------------------------------
-
-def _add_display_fields(record):
-
-    # Local-time strings for the admin pages.
-    record['checkin_display'] = _format_time(record['checkin_time'])
-    record['checkout_display'] = _format_time(record['checkout_time'])
-    record['checkin_input'] = _to_local(record['checkin_time'])
-    record['checkout_input'] = _to_local(record['checkout_time'])
-    record['duration_display'] = _format_duration(record['hours'])
-    record['approved'] = (record['checkin_approved']
-        and record['checkout_approved'])
-    return record
-
-#-----------------------------------------------------------------------
 
 def generate_code_pair():
-
-    # Two distinct codes: (check-in, check-out).
+    """Return two different codes: (check-in, check-out)."""
     checkin_code = _generate_code()
-    checkout_code = _generate_code()
-    while checkout_code == checkin_code:
-        checkout_code = _generate_code()
-    return checkin_code, checkout_code
+    return checkin_code, _generate_code(different_from=checkin_code)
 
-#-----------------------------------------------------------------------
 
-def _generate_code():
+def _generate_code(different_from=None):
+    """Return a random code that isn't the same as different_from."""
+    # The word list is public, so use secrets: random's output is predictable.
+    while True:
+        number = ''.join(secrets.choice(CODE_NUMBERS) for _ in range(NUMS_LENGTH))
+        code = f'{secrets.choice(WORDS)}{number}'.upper()
+        if code != different_from:
+            return code
 
-    # secrets, not random: codes must not be guessable.
-    # return ''.join(secrets.choice(CODE_ALPHABET)
-    #     for _ in range(CODE_LENGTH))
-
-    number = ''
-    for _ in range(NUMS_LENGTH):
-        number += secrets.choice(CODE_NUMBERS)
-
-    word = secrets.choice(WORDS)
-    return f'{word}{number}'.upper()
-
-#-----------------------------------------------------------------------
 
 def _clean_code(code):
-
-    # Ignore case and spaces (typed on phones).
+    """Ignore case and spaces, since codes are typed on phones."""
     return code.strip().upper().replace(' ', '')
 
-#-----------------------------------------------------------------------
 
 def _now_utc():
-
-    # ISO 8601 UTC, seconds precision, e.g. '2026-11-07T14:02:00'.
+    """Return the current UTC time as text, e.g. '2026-11-07T14:02:00'."""
     now = datetime.datetime.now(datetime.timezone.utc)
     return now.replace(microsecond=0, tzinfo=None).isoformat()
 
-#-----------------------------------------------------------------------
-
-def _hours_between(utc_a, utc_b):
-
-    # Same rule as database._hours_between; used for "time so far".
-    if utc_a is None or utc_b is None:
-        return None
-    seconds = (datetime.datetime.fromisoformat(utc_b)
-        - datetime.datetime.fromisoformat(utc_a)).total_seconds()
-    if seconds < 0:
-        return None
-    return round(seconds / 3600, 2)
-
-#-----------------------------------------------------------------------
 
 def _to_local_datetime(utc_text):
-
+    """Convert UTC text to a New York datetime."""
     utc = datetime.datetime.fromisoformat(utc_text).replace(
         tzinfo=datetime.timezone.utc)
-    return utc.astimezone(LOCAL_TIMEZONE)
+    return utc.astimezone(utils.LOCAL_TIMEZONE)
 
-#-----------------------------------------------------------------------
 
-def _to_local(utc_text):
-
-    # UTC text -> 'YYYY-MM-DDTHH:MM' local, for <input type="datetime-local">.
+def to_local(utc_text):
+    """Convert UTC text to the format <input type="datetime-local"> needs."""
     if utc_text is None:
         return ''
     return _to_local_datetime(utc_text).strftime('%Y-%m-%dT%H:%M')
 
-#-----------------------------------------------------------------------
 
 def _to_utc(local_text):
-
-    # Inverse of _to_local. Blank or unparseable -> None.
-    if (local_text is None) or (local_text.strip() == ''):
-        return None
+    """Convert datetime-local input to UTC text, or None if it is invalid."""
     try:
-        local = datetime.datetime.fromisoformat(local_text.strip())
+        local = datetime.datetime.fromisoformat(local_text)
     except ValueError:
         return None
-    local = local.replace(tzinfo=LOCAL_TIMEZONE)
+    local = local.replace(tzinfo=utils.LOCAL_TIMEZONE)
     utc = local.astimezone(datetime.timezone.utc)
     return utc.replace(microsecond=0, tzinfo=None).isoformat()
 
-#-----------------------------------------------------------------------
 
 def _format_time(utc_text):
-
-    # '2026-11-07T14:02:00' -> '9:02 AM' (local).
+    """Convert '2026-11-07T14:02:00' (UTC) to '9:02 AM' (local)."""
     if utc_text is None:
         return None
     local = _to_local_datetime(utc_text)
     return local.strftime('%I:%M %p').lstrip('0')
-
-#-----------------------------------------------------------------------
-
-def _format_duration(hours):
-
-    # 1.2 -> '1h 12m'. None -> None.
-    if hours is None:
-        return None
-    minutes = int(round(hours * 60))
-    return f'{minutes // 60}h {minutes % 60:02d}m'
-
-#-----------------------------------------------------------------------
-
-def _format_event_when(event):
-
-    # '2026-11-07' + '09:00' -> 'Sat, Nov 7, 9:00 AM'.
-    try:
-        day = datetime.date.fromisoformat(event['event_date'])
-    except (TypeError, ValueError):
-        return event['event_date']
-    text = day.strftime('%a, %b ') + str(day.day)
-    if event['start_time']:
-        try:
-            start = datetime.time.fromisoformat(event['start_time'])
-            text += ', ' + start.strftime('%I:%M %p').lstrip('0')
-        except ValueError:
-            pass
-    return text
-
-#-----------------------------------------------------------------------
-def today():
-    return datetime.datetime.now(LOCAL_TIMEZONE).date()

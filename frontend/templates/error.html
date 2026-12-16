@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% include 'head_app.html' %}
+  <title>Something went wrong · Rays of Hope</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% include 'header.html' %}
+  <main class="page-column">
+    <section class="box form-box">
+      <h1 class="box-title">Something went wrong</h1>
+      <p>{{ message }}</p>
+      <div class="box-buttons">
+        <a class="button button-yellow" href="{{ url_for('index') }}">Return home</a>
+      </div>
+    </section>
+  </main>
+  {% include 'footer.html' %}
+</body>
+</html>

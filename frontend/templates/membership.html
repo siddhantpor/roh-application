@@ -8,16 +8,20 @@
 </head>
 <body>
   {% include 'header.html' %}
-  <main class="content">
-    {% if current_user.pending %}
-      <h1>Waiting for membership approval</h1>
-      <p>Your email is verified. An admin must approve your account before you can access events or record volunteer hours.</p>
-    {% else %}
-      <h1>Your membership is not active</h1>
-      <p>Contact a Rays of Hope admin if you believe this is a mistake.</p>
-    {% endif %}
-    <p>Account: {{ current_user.email }}</p>
-    <a href="{{ url_for('membership') }}">Check membership status</a>
+  <main class="page-column">
+    <section class="box form-box">
+      {% if current_user.pending %}
+        <h1 class="box-title">Waiting for membership approval</h1>
+        <p>Your email is verified. An admin must approve your account before you can access events or record volunteer hours.</p>
+      {% else %}
+        <h1 class="box-title">Your membership is not active</h1>
+        <p>Contact a Rays of Hope admin if you believe this is a mistake.</p>
+      {% endif %}
+      <p>Account: {{ current_user.email }}</p>
+      <div class="box-buttons">
+        <a class="button" href="{{ url_for('membership') }}">Check membership status</a>
+      </div>
+    </section>
   </main>
   {% include 'footer.html' %}
 </body>

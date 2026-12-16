@@ -1,65 +1,97 @@
-# Rays of Hope
+# Rays of Hope Application
+
+<img src="frontend/static/images/logo.png" alt="Rays of Hope logo" width="64" />
+
+[Rays of Hope](https://www.raysofhopeinc.org/) is a nonprofit organization dedicated to empowering youth to become leaders through community service. This application serves to assist the organization's admin members in coordinating volunteers and managing service hours.
+
+Rays of Hope uses this application to organize volunteer events, track attendance, and verify community service hours. Volunteers can find events and keep a record of their service, while administrators manage membership, events, and hours approvals.
+
+**Demo Link**: [https://rays-of-hope.onrender.com/](https://rays-of-hope.onrender.com/)
+
+## What you can do
+
+| Volunteers | Administrators |
+| --- | --- |
+| Browse events, view flyers and locations, and RSVP | Create and edit events, upload flyers, and view attendee lists |
+| Check in and out with codes shared by event administrators | Manage check-in and check-out codes, then review, correct, approve, or reject recorded hours |
+| View approved hours by date range and download a PDF service certificate | Review new membership requests and manage volunteer access |
+| Read and react to Community Board posts and receive in-app notifications | Publish Community Board announcements with images and see who reacted |
+
+New volunteers would create an account, verify their email, and enter their name. An administrator approves their membership before they can access volunteer features.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Web interface | Jinja templates, HTML, CSS, and JavaScript |
+| Application | Python and Flask |
+| Database | PostgreSQL hosted on Neon |
+| Authentication | Auth0 |
+| Image storage | Cloudinary |
+| Event location search | Photon |
+| Hosting | Render |
+
+<img src="docs/images/system-architecture.png" alt="System architecture Diagram" width="800"/>
 
 ## Run locally
 
-From the repository root:
+You will need Python 3.14, a development PostgreSQL database, and Auth0 application credentials. To test flyer and Community Board uploads, you will also need Cloudinary credentials.
+
+From the repository root, create a virtual environment and install the dependencies.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-If you do not already have a `.env`, copy `backend/.env.example` to `.env`.
-Fill in required credentials from shared doc. Use `SESSION_COOKIE_SECURE=false` for local HTTP
-and `true` for deployed HTTPS. Leave `FLASK_DEBUG=0` outside local debugging.
+If you do not already have a `.env` file, copy the [environment template](backend/.env.example) to the repository root.
 
-Use the existing Neon database, which already has `accounts.auth0_sub` (with a
-unique index) and `events.graphic_public_id`. The app does not create or change
-the database schema on startup.
+```bash
+cp backend/.env.example .env
+```
 
-Start the app:
+For a fresh database, apply the [schema](backend/database.sql) once from the Neon SQL Editor or with `psql`.
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/database.sql
+```
+
+Start Flask and open [http://localhost:5001](http://localhost:5001).
 
 ```bash
 python backend/app.py
 ```
 
-Open **http://localhost:5001**. One server handles the whole application.
+### Set up an administrator
 
-Unexpected Auth0, Cloudinary, and database failures currently use Flask's default
-error page. Custom recovery messages are deferred.
+To bootstrap the first administrator, add their email to `ADMIN_EMAILS` before they first sign in with that verified address. 
 
-## Accounts
+## Run tests
 
-1. New volunteers wait at `/membership`. An admin approves, declines, or revokes
-   access at `/admin/members` (also linked from the existing admin event page).
-2. `accounts.is_admin` controls administration; `accounts.approved` controls volunteer
-   membership. The backend checks these on each request, including check-in routes.
-
-`ADMIN_EMAILS` only applies on first linking. For an already-linked account:
+Install the development dependencies from the repository root. The following command runs the Flask and Python tests in the repository’s core suite. [UPDATE]
 
 ```bash
-python -m flask --app backend/app set-admin 'person@example.com'
-python -m flask --app backend/app set-admin 'person@example.com' --revoke
+python -m pip install -r requirements-dev.txt
+(
+  cd backend/tests
+  python -m unittest test_communityboard test_myprofile testcheckin \
+    testcommunityboardimages testeventposters testimageuploads \
+    testmanagemembers testvolunteerhours
+)
 ```
 
-## Event posters
+## Future work
 
-Admins use `/admin/events/create` or `/admin/events/<id>/edit`. The browser posts the
-file to Flask; Flask validates it and uploads it to Cloudinary. PostgreSQL stores
-`graphic_link` and `graphic_public_id` on the event. Existing event detail pages
-show the stored image. JPEG, PNG, and WebP are accepted, up to 5 MB and 25 megapixels.
+- Direct messaging between administrators and volunteers
+- A separate account role for parents and legal guardians
+- Canva integration for event flyers
+- Google Calendar export for upcoming events
 
-## Code map
+## Contributors
 
-- `backend/app.py`: shared app setup, event routes, membership review, and the admin command.
-- `backend/auth.py`: Auth0 routes, sessions, and access checks.
-- `backend/checkin.py`: existing check-in, codes, and hours-review logic.
-- `backend/databasepostgresql.py`: direct SQL queries and one connection pool.
-- `backend/posters.py`: image validation and Cloudinary upload/deletion.
-- `frontend/templates/` and `frontend/static/`: Jinja pages and existing styling.
-
-Event routes use `@app.route` in `app.py`. `auth.init(app)` and `checkin.init(app)`
-register their routes on that same application. Each protected route calls
-`authenticate_admin()` or `authenticate_member()` before querying PostgreSQL
-and rendering a template.
+- Siddhant Porwal (Princeton Computer Science ’27)
+- Lucy Wang (Princeton Computer Science ’27)
+- Cindy Lin (Princeton Computer Science ’27)
+- Chinmaya Saran (Princeton Computer Science ’28)
+- Chinmayi Ramasubramanian (Princeton Computer Science ’28)

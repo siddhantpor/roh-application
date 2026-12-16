@@ -1,78 +1,90 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Rays of Hope</title>
+    <title>Review Hours · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
     <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/check-in.css">
   </head>
   <body>
     {% include 'header.html' %}
-    <main class="content">
 
-    {# ---------- Figma S11a ---------- #}
-    <div class="header-row">
-      <h1 class="header-bold page-title">Review Hours</h1>
-    </div>
-    <p class="caption text-center text-gray">{{ event.event_title }} · {{ event_when }}</p>
+    {% set event_time = (event.start_time | format_time) ~ ' - ' ~ (event.end_time | format_time) %}
+    <main class="page-column">
+      <section class="box">
+        <h1 class="box-title">Review Hours</h1>
+        <dl class="facts-box">
+          <div><dt>Event</dt><dd>{{ event.event_title }}</dd></div>
+          <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }} · {{ event_time }}</dd></div>
+        </dl>
 
-    <p class="text-center">
-      <span class="pill pill-green">Ready {{ ready|length }}</span>
-      <span class="pill pill-yellow">Pending {{ still_in|length }}</span>
-    </p>
-
-    {% if msg %}
-      <p class="msg text-center">{{ msg }}</p>
-    {% endif %}
-
-    {% if still_in|length > 0 %}
-      <div class="section-head">
-        <span>Pending</span>
-        <span>{{ still_in|length }}</span>
-      </div>
-      {% for r in still_in %}
-        <div class="row-card">
-          <div>
-            <p class="subtext-bold">{{ r.display_name }}</p>
-            <p class="caption text-gray">{{ r.checkin_display }} &rarr; (not checked out)</p>
+        {% if records %}
+          <div class="status-counts">
+            <span class="status-label status-red">{{ missing }} missing check-out</span>
+            <span class="status-label status-yellow">{{ pending }} pending</span>
+            <span class="status-label status-green">{{ approved }} approved</span>
           </div>
-          <a href="/admin/events/{{ event.event_id }}/hours/{{ r.user_id }}" class="pill pill-yellow">&#9998; Edit Hours</a>
-        </div>
-      {% endfor %}
-    {% endif %}
-
-    {% if ready|length == 0 %}
-      <p class="caption text-gray">(None)</p>
-    {% endif %}
-    {% for r in ready %}
-      <div class="row-card">
-        <div>
-          <p class="subtext-bold">{{ r.display_name }}</p>
-          <p class="caption text-gray">{{ r.checkin_display }} &rarr; {{ r.checkout_display }} · {{ r.duration_display }}</p>
-          <a href="/admin/events/{{ event.event_id }}/hours/{{ r.user_id }}" class="caption">&#9998; Edit Hours</a>
-        </div>
-        {% if r.approved %}
-          <span class="pill pill-gray">&#10003; Approved</span>
+          <div class="table-scroll">
+            <table class="record-table review-table">
+              <thead>
+                <tr>
+                  <th scope="col">Member</th>
+                  <th scope="col">Check-in</th>
+                  <th scope="col">Check-out</th>
+                  <th scope="col">Hours</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for record in records %}
+                  <tr>
+                    <td>{{ record.display_name }}</td>
+                    <td>{{ record.checkin_display }}</td>
+                    <td>{{ record.checkout_display or '—' }}</td>
+                    <td>{{ '—' if record.hours is none else record.hours | round(2) }}</td>
+                    <td>
+                      {% if record.checkout_time is none %}
+                        <span class="status-label status-red">Missing check-out</span>
+                      {% elif record.approved %}
+                        <span class="status-label status-green">Approved</span>
+                      {% else %}
+                        <span class="status-label status-yellow">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if record.checkout_time and not record.approved %}
+                        <form action="/admin/events/{{ event.event_id }}/handleapprove" method="post">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <input type="hidden" name="user_id" value="{{ record.user_id }}">
+                          <button type="submit" class="button button-green">Approve</button>
+                        </form>
+                      {% endif %}
+                      <button type="button" class="button {{ 'button-yellow' if not record.checkout_time }} edit-hours-button"
+                        data-event-id="{{ event.event_id }}" data-user-id="{{ record.user_id }}"
+                        data-member="{{ record.display_name }}" data-event="{{ event.event_title }}"
+                        data-time="{{ event_time }}"
+                        data-checkin="{{ record.checkin_input }}" data-checkout="{{ record.checkout_input }}"
+                        data-hours="{{ '' if record.hours is none else record.hours | round(2) }}">{{ 'Edit' if record.checkout_time else 'Review' }}</button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if pending %}
+            <form action="/admin/events/{{ event.event_id }}/handleapproveall" method="post" class="box-buttons">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="button button-green">Approve All {{ pending }}</button>
+            </form>
+          {% endif %}
         {% else %}
-          <!-- Use post instead of get for security. -->
-          <form action="/admin/events/{{ event.event_id }}/handleapprove" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="user_id" value="{{ r.user_id }}">
-            <button type="submit" class="pill pill-green pill-button">&#10003; Approve</button>
-          </form>
+          <p>No check-ins yet.</p>
         {% endif %}
-      </div>
-    {% endfor %}
-
-    {% if unapproved_count > 0 %}
-      <form action="/admin/events/{{ event.event_id }}/handleapproveall" method="post">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="button button-green wide-button">Approve all {{ unapproved_count }}</button>
-      </form>
-    {% endif %}
-
+      </section>
     </main>
+
+    {% include 'check-in/admin/edit_hours_dialog.html' %}
     {% include 'footer.html' %}
   </body>
 </html>
