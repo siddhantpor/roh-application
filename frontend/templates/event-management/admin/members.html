@@ -22,9 +22,6 @@
         <details class="box member-group" {{ 'open' if group.open }}>
           <summary><h2 class="box-title">{{ group.title }} ({{ group.members | length }})</h2></summary>
           <table class="record-table">
-            <thead>
-              <tr><th scope="col">Member</th><th></th></tr>
-            </thead>
             <tbody>
               {% for member in group.members %}
                 <tr class="member-row">
