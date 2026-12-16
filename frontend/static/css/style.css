@@ -378,7 +378,7 @@ body:has(.board-dialog[open]) {
 .pin-map { height: min(40vh, 320px); border-radius: 6px; isolation: isolate; }
 .pin-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pin-buttons .button { flex: 1 1 auto; padding: 0 6px; } /* all three fit in one row on a phone */
-.pin-buttons .button:disabled { opacity: 0.5; }
+.button:disabled { opacity: 0.5; }
 
 /* Manage Members */
 .member-group > summary { cursor: pointer; }

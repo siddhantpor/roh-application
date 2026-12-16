@@ -148,15 +148,27 @@
           }
         });
 
+        const submitButton = form.querySelector('.form-submit');
+        const submitLabel = submitButton.textContent;
         form.addEventListener('submit', (event) => {
           if (!validateImages()) {
             event.preventDefault();
             return;
           }
-          if (body.value.trim() || selectedImages.length || keptImageCount()) return;
-          event.preventDefault();
-          bodyError.textContent = 'Include post text, images, or both.';
-          body.focus();
+          if (!body.value.trim() && !selectedImages.length && !keptImageCount()) {
+            event.preventDefault();
+            bodyError.textContent = 'Include post text, images, or both.';
+            body.focus();
+            return;
+          }
+          // Turn the button off while saving
+          submitButton.disabled = true;
+          submitButton.textContent = 'Saving...';
+        });
+        // Turn it back on if user returns with the browser's back button
+        window.addEventListener('pageshow', () => {
+          submitButton.disabled = false;
+          submitButton.textContent = submitLabel;
         });
 
         // After a failed save, scroll to the first error

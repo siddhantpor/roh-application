@@ -157,6 +157,19 @@
       const firstError = form.querySelector('.text-red:not(:empty)');
       if (firstError) firstError.scrollIntoView({ block: 'center' });
 
+      // Turn the button off while saving
+      const submitButton = form.querySelector('.form-submit');
+      const submitLabel = submitButton.textContent;
+      form.addEventListener('submit', () => {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Saving...';
+      });
+      // Turn it back on if user returns with the browser's back button
+      window.addEventListener('pageshow', () => {
+        submitButton.disabled = false;
+        submitButton.textContent = submitLabel;
+      });
+
       // ---- Place suggestions ----
       async function searchPlaces(query, error) {
         error.textContent = '';
