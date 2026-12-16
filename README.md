@@ -69,7 +69,7 @@ To bootstrap the first administrator, add their email to `ADMIN_EMAILS` before t
 
 ## Run tests
 
-Install the development dependencies from the repository root. The following command runs the Flask and Python tests in the repository’s core suite. [UPDATE]
+Install the development dependencies from the repository root. The following command runs the Flask and Python tests in the repository’s core suite.
 
 ```bash
 python -m pip install -r requirements-dev.txt
