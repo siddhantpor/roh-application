@@ -162,6 +162,8 @@ def handle_admin_codes(event_id):
         'both': 'check-in and check-out codes'}[which]
     flask.flash('New ' + label + ' generated for '
         + event['event_title'] + '.')
+    if flask.request.form.get('from_details') == 'yes':
+        return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
     return flask.redirect(flask.url_for('events'))
 
 #-----------------------------------------------------------------------

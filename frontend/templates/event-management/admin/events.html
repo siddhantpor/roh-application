@@ -72,38 +72,7 @@
       </section>
     </main>
 
-    <dialog class="board-dialog" id="regenerate-dialog" aria-labelledby="regenerate-title">
-      <div class="board-dialog-header">
-        <p class="header-bold" id="regenerate-title">Regenerate which code?</p>
-      </div>
-      <form method="post" id="regenerate-form" class="confirm-dialog-body">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p>For <strong id="regenerate-event"></strong>. The old code stops working immediately.
-          Members who already checked in are not affected.</p>
-        <div class="stacked-buttons">
-          <button type="submit" name="which" value="checkin" class="button button-red">Regenerate Check-in Code</button>
-          <button type="submit" name="which" value="checkout" class="button button-red">Regenerate Check-out Code</button>
-          <button type="submit" formmethod="dialog" autofocus class="button">Cancel</button>
-        </div>
-      </form>
-    </dialog>
-
-    <script>
-      const dialog = document.querySelector('#regenerate-dialog');
-
-      document.querySelectorAll('.regenerate-button').forEach(button => {
-        button.addEventListener('click', () => {
-          document.querySelector('#regenerate-form').action = `/admin/events/${button.dataset.eventId}/handlecodes`;
-          document.querySelector('#regenerate-event').textContent = button.dataset.eventTitle;
-          dialog.showModal();
-        });
-      });
-
-      // Clicking outside the box closes it
-      dialog.addEventListener('click', event => {
-        if (event.target === dialog) dialog.close();
-      });
-    </script>
+    {% include 'event-management/admin/regenerate_dialog.html' %}
 
     {% include 'footer.html' %}
   </body>

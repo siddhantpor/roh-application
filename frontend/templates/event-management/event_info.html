@@ -1,5 +1,5 @@
 {# The event details box on both the admin and member event pages.
-   Each page sets `buttons` before including this. #}
+   Each page sets `buttons` before including this. The admin page also sets `codes`. #}
 {# Use the exact map pin if there is one, otherwise the location text. #}
 {% set has_pin = event.event_lat is number and event.event_lng is number %}
 {% set place = ('%.6f,%.6f' % (event.event_lat, event.event_lng)) if has_pin else (event.event_locat | urlencode) %}
@@ -24,6 +24,7 @@
         <div><dt>Location</dt><dd>{{ event.event_locat }}</dd></div>
         <div><dt>Attending</dt><dd>{{ event.attending }}</dd></div>
       </dl>
+      {{ codes }}
 
       <div class="box-buttons">
         {{ buttons }}

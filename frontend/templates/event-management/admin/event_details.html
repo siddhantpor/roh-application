@@ -9,13 +9,34 @@
   <body>
     {% include 'header.html' %}
 
+    {% set codes %}
+      <div class="codes-box">
+        <dl class="event-codes">
+          <div><dt>Check-in code</dt><dd>{{ event.checkin_code }}</dd></div>
+          <div><dt>Check-out code</dt><dd>{{ event.checkout_code }}</dd></div>
+        </dl>
+        {% if not ended %}
+          <button type="button" class="button button-red regenerate-button"
+            data-event-id="{{ event.event_id }}"
+            data-event-title="{{ event.event_title }}">Regenerate Codes</button>
+        {% endif %}
+      </div>
+      <p class="box-facts">Share each code at the event so volunteers can record their hours.</p>
+    {% endset %}
     {% set buttons %}
       <a href="/admin/events/{{ event.event_id }}/attendees" class="button button-yellow">View Attendees</a>
+      {% if not ended %}
+        <a href="/admin/events/{{ event.event_id }}/edit" class="button">Edit Event</a>
+      {% endif %}
     {% endset %}
 
     <main class="page-column">
       {% include 'event-management/event_info.html' %}
     </main>
+
+    {% if not ended %}
+      {% include 'event-management/admin/regenerate_dialog.html' %}
+    {% endif %}
 
     {% include 'footer.html' %}
   </body>
