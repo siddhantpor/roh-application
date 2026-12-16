@@ -96,6 +96,7 @@ class TestPDFGen(unittest.TestCase):
         self.login(MEMBER)
         response = self.client.get('/member/hours/pdf', query_string={'start_date': 'not-a-date'})
         self.assertEqual(response.status_code, 400)
+        self.assertIn('400 Bad Request', response.get_data(as_text=True))
         self.get_hours.assert_not_called()
 
     def test_format_helpers(self):
