@@ -10,6 +10,10 @@ import psycopg
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.exceptions import RequestEntityTooLarge
 
+backend_dir = Path(__file__).resolve().parent
+dotenv.load_dotenv(backend_dir.parent / '.env')
+dotenv.load_dotenv(backend_dir / '.env')
+
 import auth
 import checkin
 import communityboard
@@ -19,10 +23,6 @@ import places
 import posters
 import utils
 from pdf_gen import _build_hours_pdf
-
-backend_dir = Path(__file__).resolve().parent
-dotenv.load_dotenv(backend_dir.parent / '.env')
-dotenv.load_dotenv(backend_dir / '.env')
 
 app = flask.Flask(__name__, template_folder="../frontend/templates", static_folder="../frontend/static")
 app.config.update(
