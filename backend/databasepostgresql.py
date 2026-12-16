@@ -8,7 +8,14 @@ import psycopg_pool
 
 
 def init_app(app):
-    pool = psycopg_pool.ConnectionPool(app.config["DATABASE_URL"], open=False)
+    pool = psycopg_pool.ConnectionPool(
+        app.config["DATABASE_URL"],
+        open=False,
+        min_size=1,  # keep one connection ready and open more when busy
+        max_size=4,
+        check=psycopg_pool.ConnectionPool.check_connection,  # replace dropped connections
+        timeout=10,  # seconds to wait for a connection before giving up
+    )
     app.extensions["database_pool"] = pool
     atexit.register(pool.close)
 

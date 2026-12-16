@@ -6,6 +6,7 @@ from pathlib import Path
 import click
 import dotenv
 import flask
+import psycopg
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -79,6 +80,16 @@ def upload_request_too_large(error):
     else:
         return error
     return flask.redirect(flask.url_for(endpoint, **args), code=303)
+
+
+@app.errorhandler(psycopg.OperationalError)
+def database_unavailable(error):
+    """Show a clear message when the database can't be reached."""
+    app.logger.error('Database unavailable: %s', error)
+    flask.g.current_user = None  # so the page header doesn't query the database again
+    return flask.render_template('error.html',
+        message="We're having trouble reaching our database. "
+                'Please try again in a few minutes.'), 503
 
 
 CSRFProtect(app)
