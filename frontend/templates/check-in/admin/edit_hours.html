@@ -53,11 +53,25 @@
 
       <button type="submit" name="action" value="save"
               class="button button-green wide-button">Save &amp; Approve</button>
-      <button type="submit" name="action" value="reject" formnovalidate
+      <button type="button" id="reject-entry-button"
               class="button button-red wide-button">Reject Entry</button>
     </form>
 
     </main>
+    <dialog class="board-dialog" id="reject-entry-dialog" aria-labelledby="reject-entry-dialog-title">
+      <form method="dialog" class="board-dialog-header">
+        <p class="header-bold" id="reject-entry-dialog-title">Reject Entry?</p>
+        <button class="button square-button" aria-label="Close">X</button>
+      </form>
+      <form action="/admin/events/{{ event.event_id }}/hours/{{ record.user_id }}/handleedit" method="post" class="confirm-dialog-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p>Are you sure you want to reject {{ record.display_name }}'s hours for {{ event.event_title }}? This will delete their check-in and check-out times and cannot be undone.</p>
+        <div class="confirm-dialog-buttons">
+          <button type="submit" formmethod="dialog" formnovalidate autofocus class="button button-shadow">Cancel</button>
+          <button type="submit" name="action" value="reject" class="button button-shadow button-red">Reject</button>
+        </div>
+      </form>
+    </dialog>
     {% include 'footer.html' %}
     <script>
       (function () {
@@ -82,6 +96,17 @@
         });
         if (Object.keys(serverErrors).length) form.reportValidity();
       })();
+
+      // Ask before rejecting, since it deletes the entry
+      const rejectDialog = document.getElementById('reject-entry-dialog');
+
+      document.getElementById('reject-entry-button').addEventListener('click', () => {
+        rejectDialog.showModal();
+      });
+
+      rejectDialog.addEventListener('click', (event) => {
+        if (event.target === rejectDialog) rejectDialog.close();
+      });
     </script>
   </body>
 </html>
