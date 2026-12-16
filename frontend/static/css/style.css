@@ -942,3 +942,12 @@ body.modal-open { overflow: hidden; }
 .confirm-modal-box h2 { margin: 0 0 8px; }
 .confirm-modal-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .confirm-modal-buttons .button { flex: 1 1 140px; height: 38px; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; font-size: 14px; padding: 0 10px; }
+
+/* Hours table: keep scrollable on mobile instead of card layout */
+@media (max-width: 640px) {
+  .table-scroll:has(.hours-table) {
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+}

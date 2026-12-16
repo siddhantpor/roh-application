@@ -8,12 +8,12 @@
   </head>
   <body>
     {% include 'header.html' %}
-
+    <main class="content">
     <div class="header-row">
-      <h1 class="header text-center">{{ member.display_name | default('', true) | trim or 'Member' }} · Hours</h1>
+      <h1 class="header text-center page-title">{{ member.display_name | default('', true) | trim or 'Member' }} · Hours</h1>
     </div>
 
-    <p class="text-gray">Showing:
+    <p class="text-gray text-center">Showing:
       {% if start_date and end_date %}
         {{ start_date | format_date }} – {{ end_date | format_date }}
       {% elif start_date %}
@@ -31,7 +31,7 @@
       <p class="subtext text-center">Across {{ attendance | length }} events · {{ missing_checkouts }} missing checkouts</p>
     </div>
 
-    <p class="header-bold">Hours by Event</p>
+    <p class="header-bold text-center">Hours by Event</p>
 
     <div class="table-scroll">
       <table class="hours-table member-hours-table">
@@ -71,6 +71,7 @@
         </tbody>
       </table>
     </div>
+    </main>
 
     {% include 'footer.html' %}
   </body>

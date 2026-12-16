@@ -13,6 +13,7 @@
     <p>We sent a verification link to <strong>{{ email }}</strong>. Open the link to verify your email address.</p>
     <p>After verifying, choose <strong>Continue to Rays of Hope</strong> to continue setting up your account. You can also log in from this page.</p>
     <a href="{{ url_for('login') }}" class="button button-shadow button-yellow">Log in</a>
+    <a href="{{ url_for('start_over') }}" class="button button-shadow button-yellow">Start over</a>
     <p class="text-dark-gray">Can't find the email? Check your spam folder.</p>
   </main>
   {% include 'footer.html' %}
