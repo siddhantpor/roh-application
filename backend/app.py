@@ -520,31 +520,46 @@ def promote_member(user_id):
 
 @app.route('/member/events')
 def member_events():
-    """List upcoming events the member signed up for, or all the others."""
+    """List the member's registered events, or all the others from today on.
+
+    Past events stay registered only while the member's check-out is missing.
+    """
     auth.authenticate_member()
     notifications.mark_seen_from_query()
     user_id = auth.get_user()['user_id']
     rsvps = database.get_rsvps_for_user(user_id)
     attendance = database.get_attendance_for_user(user_id)
 
-    registered_events, other_events = [], []
-    for event in database.get_events(start_date=utils.today()):
+    today = utils.today()
+    missing_checkouts, todays_events, later_events, other_events = [], [], [], []
+    for event in database.get_events():
         event['rsvp'] = rsvps.get(event['event_id'])
         event['checkin'] = checkin.card_state(attendance.get(event['event_id'], {}))
-        if event['rsvp'] is True:
-            registered_events.append(event)
-        else:
+        # After checking in, an event stays registered even if the RSVP changes,
+        # so the member can still find the check-out form.
+        checked_in = event['checkin']['state'] != 'not_checked_in'
+        if event['event_date'] < today.isoformat():
+            if event['checkin']['state'] == 'checked_in':
+                event['ended'] = True
+                missing_checkouts.append(event)
+        elif not event['rsvp'] and not checked_in:
             other_events.append(event)
+        elif event['event_date'] == today.isoformat():
+            event['ended'] = _has_ended(event)
+            todays_events.append(event)
+        else:
+            later_events.append(event)
 
     tab = flask.request.args.get('tab', 'registered')
     if tab not in ('registered', 'other'):
         tab = 'registered'
-    shown_events = registered_events if tab == 'registered' else other_events
 
     msg = flask.request.args.get('msg', '')
     msg_event_id = flask.request.args.get('msg_event_id', type=int)
     return flask.render_template('event-management/member/events.html',
-                                 events=shown_events, tab=tab,
+                                 missing_checkouts=missing_checkouts,
+                                 todays_events=todays_events, later_events=later_events,
+                                 other_events=other_events, tab=tab,
                                  msg=msg, msg_event_id=msg_event_id)
 
 
@@ -591,16 +606,16 @@ def _read_member_dates():
 
 @app.route('/member/hours')
 def member_hours():
-    """Show a member's approved hours, as JSON when the date filter changes."""
+    """Show a member's approved hours for the chosen dates."""
     auth.authenticate_member()
     notifications.mark_seen_from_query()
     start_date, end_date = _read_member_dates()
     attendance = database.get_hours(auth.get_user()['user_id'], start_date, end_date)
     total_hours = sum(event['hours'] or 0 for event in attendance)
-    if flask.request.args.get('ajax') == '1':
-        return flask.jsonify(hours=total_hours, events=len(attendance), attendance=attendance)
     return flask.render_template('hours/members_hours.html', hours=total_hours,
-                                 events=len(attendance), member_attendance=attendance)
+                                 attendance=attendance,
+                                 start_date=flask.request.args.get('start_date', ''),
+                                 end_date=flask.request.args.get('end_date', ''))
 
 
 @app.route('/member/hours/pdf')

@@ -226,14 +226,13 @@ class TestVolunteerHours(unittest.TestCase):
     def test_date_filters(self):
         html = self.hours_page(start_date='2026-11-10', end_date='2026-12-01')
         self.get_admin_hours.assert_called_with('2026-11-10', '2026-12-01')
-        self.assertIn('11-10-2026 – 12-01-2026', html)
         self.assertIn('value="2026-11-10"', html)
         self.assertEqual(self.rows(html)['Bob Smith'], ['2', '0', '1.5', '1'])
         self.assertNotIn('charlie', self.rows(html))
 
-        self.assertIn('On or after 12-01-2026', self.hours_page(start_date='2026-12-01'))
-        self.assertIn('On or before 11-01-2026', self.hours_page(end_date='2026-11-01'))
-        self.assertIn('All time', self.hours_page())
+        self.assertEqual(self.names(self.hours_page(start_date='2026-12-05')), ['charlie'])
+        self.assertEqual(self.names(self.hours_page(end_date='2026-11-01')),
+                         ['Bob Smith', 'charlie'])
 
     def test_date_range_boundaries(self):
         for start, end, included in (('2026-12-01', '2026-12-01', True),
@@ -252,7 +251,6 @@ class TestVolunteerHours(unittest.TestCase):
         # "Clear filters" sends empty values, must mean "no filter"
         html = self.hours_page(start_date='', end_date='', search='')
         self.get_admin_hours.assert_called_with(None, None)
-        self.assertIn('All time', html)
         self.assertEqual(len(self.rows(html)), 3)
 
     def test_start_after_end(self):

@@ -49,10 +49,6 @@ input, textarea {
   font-size: 20px;
 }
 
-.code {
-  font-size: 18px;
-}
-
 .subtext-bold {
   font-size: 12px;
   font-weight: 700;
@@ -119,11 +115,6 @@ input, textarea {
   box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
 }
 
-.tab-shadow {
-  border: 1px solid rgb(0 0 0 / 0.1);
-  box-shadow: 2px 0px 4px rgb(0 0 0 / 0.25);
-}
-
 .home-button {
   height: 55px;
 }
@@ -160,14 +151,9 @@ input, textarea {
 .event-tab.active {
   position: relative;
   top: 1px; /* covers the row's bottom line under the active tab */
-  background: var(--green);
+  background: var(--yellow);
   color: var(--black);
   font-weight: 700;
-}
-
-.event-card-button {
-  height: 34px;
-  font-size: 12px;
 }
 
 .create-event-button {
@@ -212,20 +198,6 @@ input, textarea {
   color: var(--black);
 }
 
-.button-center {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  max-width: 400px;
-  margin-left: auto;
-  margin-right: auto;
-  height: 48px;
-  border-radius: 20px;
-  font-size: 20px;
-  font-weight: 700;
-  margin: 16px auto;
-}
-
 .button-red {
   background: var(--light-red);
 }
@@ -250,24 +222,6 @@ input, textarea {
   margin: 0;
 }
 
-.event-card .edit-button,
-.event-card .event-card-button {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
-}
-
-.event-card .event-card-button ~ .text-gray,
-.event-card .event-card-button ~ .header-bold {
-  padding-right: 120px;
-}
-
-.event-card .edit-button ~ .text-gray,
-.event-card .edit-button ~ .header-bold {
-  padding-right: 46px;
-}
-
 .event-card .post-actions {
   position: absolute;
   top: 12px;
@@ -285,16 +239,6 @@ input, textarea {
 .event-card .post-actions ~ .text-gray,
 .event-card .post-actions ~ .header-bold {
   padding-right: 88px;
-}
-
-.event-card .card-link {
-  text-decoration: none;
-}
-
-.event-card .card-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
 }
 
 .attendee-stats {
@@ -339,31 +283,6 @@ input, textarea {
   border-radius: 10px;
   line-height: 24px;
   text-align: center;
-}
-
-.code-card {
-  padding: 10px 15px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-}
-
-.code-card .code {
-  margin-top: 3px;
-  letter-spacing: 5px;
-}
-
-.section-pill {
-  width: 144px;
-  margin: 30px auto 20px;
-  border-radius: 20px;
-  background: var(--green);
-  line-height: 28px;
-  text-align: center;
-}
-
-.icon-map {
-  margin-right: 6px;
-  vertical-align: -1px;
 }
 
 .member-row > td {
@@ -451,20 +370,22 @@ input, textarea {
   display: flex;
   align-items: center;
   gap: 16px;
+  margin: -8px -8px 0; /* cancels the body's margin so the bar reaches the window edges */
   padding: 16px;
   background: var(--white);
   border-bottom: 1px solid rgb(0 0 0 / 0.1);
 }
+.page-message { max-width: 900px; margin: 24px auto 0; padding: 0 16px; }
 .site-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .site-brand img { display: block; object-fit: contain; }
-.site-nav-button { min-height: 40px; border: 1px solid rgb(0 0 0 / 0.1); }
-.site-nav-button:hover { background: var(--yellow); }
+.site-nav-button { min-height: 40px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; white-space: nowrap; }
+.site-nav-button:hover, .site-nav-button[aria-current="page"] { background: var(--yellow); }
 /* Hamburger menu, all screen sizes. */
 .site-header { position: relative; }
 .site-menu-toggle {
   display: inline-flex; align-items: center; justify-content: center; position: relative;
   margin-left: auto; width: 44px; height: 44px; padding: 0; cursor: pointer;
-  border: 1px solid rgb(0 0 0 / 0.1); border-radius: 10px; background: var(--white); color: var(--black);
+  border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; background: var(--white); color: var(--black);
 }
 .site-menu-toggle:hover, .menu-open .site-menu-toggle { background: var(--yellow); }
 .site-menu-toggle .bell-badge { min-width: 12px; height: 12px; padding: 0; top: -4px; right: -4px; }
@@ -480,11 +401,12 @@ input, textarea {
 .site-nav-logout .button { flex: 1; cursor: pointer; font: inherit; }
 .site-nav-logout { margin: 0; }
 
-/* Dashboard, Community and the bell: their own buttons beside the hamburger on
+/* Page links and the bell: their own buttons beside the hamburger on
    laptop; inside the menu on phone. */
 .site-primary { display: none; }
 .site-nav-primary { display: contents; }
-@media (min-width: 641px) {
+/* The five admin links need about 860px */
+@media (min-width: 860px) {
   .site-primary { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .site-primary + .site-menu-toggle { margin-left: 0; }
   .site-nav-primary { display: none; }
@@ -540,13 +462,9 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   .event-card .text-gray,
   .event-card .text-dark-gray { font-size: 14px; }
   .event-card .header-bold { font-size: 22px; }
-  .event-card .event-card-button { height: 40px; font-size: 14px; }
-  .section-pill { font-size: 14px; line-height: 34px; }
   .home-button { font-size: 16px; }
   .stat-tile p:last-child { font-size: 12px; }
   .event-card .code-input { font-size: 20px; height: 48px; }
-  .event-card .event-card-button ~ .text-gray,
-  .event-card .event-card-button ~ .header-bold { padding-right: 100px; }
 }
 
 .post-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
@@ -798,7 +716,7 @@ body.modal-open { overflow: hidden; }
 }
 
 /* unread strip on the events page: plain link lines, no boxes */
-.strip { max-width: 900px; margin: 0 auto 20px; padding: 0 16px; }
+.strip { margin-bottom: 20px; }
 .strip-row {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 4px 8px 12px; border-left: 3px solid var(--yellow); margin-bottom: 4px;
@@ -831,13 +749,6 @@ body.modal-open { overflow: hidden; }
   .notification-when { font-size: 13px; }
 }
 
-@media (max-width: 640px) {
-  .hours-page .event-card .header-bold {
-    padding-right: 100px;
-    overflow-wrap: anywhere;
-  }
-}
-
 /* Phone layout for the admin dashboard and Manage Members. */
 @media (max-width: 640px) {
   .content { margin: 20px auto; }
@@ -852,7 +763,7 @@ body.modal-open { overflow: hidden; }
     padding: 10px 6px; text-align: center; font-size: 13px; }
 
   /* members: one card per person instead of a sideways-scrolling table */
-  .table-scroll { overflow-x: visible; }
+  .member-group .table-scroll { overflow-x: visible; }
   .member-group .members-table { max-width: none; }
   .members-table, .members-table tbody, .members-table tr, .members-table td { display: block; }
   .members-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -875,49 +786,6 @@ body.modal-open { overflow: hidden; }
   .members-table td:nth-child(3) form { margin-bottom: 8px; }
   .members-table td:nth-child(3) form .button + .button { margin-left: 8px; }
 }
-
-/* Phone: keep the card action button level with the date, but make it
-   compact and only reserve room for it beside the date line, so the title
-   below can use the full card width. */
-@media (max-width: 640px) {
-  .event-card .event-card-button { height: 32px; padding: 0 12px; font-size: 13px; }
-  .event-card .event-card-button ~ .header-bold 
-  .event-card .event-card-button + .text-gray {
-    min-height: 32px; display: flex; align-items: center; padding-right: 120px;
-  }
-  .event-card .edit-button + .text-gray { padding-right: 46px; }
-}
-
-/* My Hours page: keep everything in one centered column on laptop */
-.hours-page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 0 16px 32px;
-  box-sizing: border-box;
-}
-.hours-page .green-card {
-  width: 100%;
-  max-width: 400px;
-  height: auto;
-  min-height: 68px;
-  padding: 12px 16px;
-  box-sizing: border-box;
-  margin-bottom: 24px;
-}
-.hours-page .create-event-card-row { margin-bottom: 4px; }
-.hours-page .hours-section-title { margin: 28px 0 12px; }
-.hours-page .event-card { max-width: none; }
-.hours-page .button-center { margin: 20px auto 0; }
-
-/* Regenerate-codes confirmation modal */
-.regen-open { position: relative; z-index: 2; align-self: flex-start; margin-top: 4px; padding: 0 20px; height: 52px; line-height: 52px; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; }
-.confirm-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5);
-  display: flex; align-items: center; justify-content: center; padding: 12px; }
-.confirm-modal[hidden] { display: none; }
-.confirm-modal-box { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; }
-.confirm-modal-box h2 { margin: 0 0 8px; }
-.confirm-modal-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.confirm-modal-buttons .button { flex: 1 1 140px; height: 38px; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; font-size: 14px; padding: 0 10px; }
 
 /* Shared page layout: one column of white boxes. Registered Events is the reference. */
 .page-column { max-width: 900px; margin: 24px auto; padding: 0 16px; }
@@ -946,7 +814,8 @@ body.modal-open { overflow: hidden; }
 .record-table { width: 100%; margin-top: 12px; border-collapse: collapse; }
 .record-table th { background: #eeeeee; }
 .record-table td { border-top: 1px solid rgb(0 0 0 / 0.15); overflow-wrap: anywhere; }
-.record-table th:last-child, .record-table td:last-child { text-align: right; }
+.record-table td:last-child:has(.button) { text-align: right; }
+.table-scroll .record-table { min-width: 560px; margin-top: 0; }
 .record-table .button { white-space: nowrap; }
 @media (max-width: 640px) {
   .record-table th, .record-table td { padding: 10px 6px; }
@@ -961,6 +830,27 @@ body.modal-open { overflow: hidden; }
 .facts-box dt { color: var(--dark-gray); font-size: 12px; }
 .facts-box dd { margin: 4px 0 0; font-weight: 700; }
 
+/* Events listed inside one box on the admin dashboard */
+.event-row { margin-top: 16px; padding: 16px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
+.event-facts { display: grid; grid-template-columns: 1fr 1.4fr 2fr 0.7fr; gap: 12px; margin: 12px 0; }
+.event-facts dt, .event-codes dt { color: var(--dark-gray); font-size: 12px; }
+.event-facts dd, .event-codes dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.codes-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px; border-radius: 6px; background: #eeeeee;
+}
+.event-codes { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; }
+.event-codes dd { font-size: 18px; }
+@media (max-width: 700px) {
+  .event-facts { grid-template-columns: 1fr 1fr; }
+  .codes-box { flex-direction: column; align-items: stretch; }
+}
+
+/* Choices in the regenerate codes pop-up */
+.stacked-buttons { display: grid; gap: 8px; margin-top: 16px; }
+.stacked-buttons .button { min-height: 44px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
+.box .event-tabs { margin-top: 12px; }
+
 /* Event details */
 .event-details { overflow-wrap: anywhere; }
 .event-columns { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; align-items: start; }
@@ -971,5 +861,17 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 700px) {
   .event-columns { grid-template-columns: 1fr; gap: 16px; }
   .event-details .event-poster { max-height: 200px; }
-  .event-details .box-buttons { flex-direction: column; }
+  .box .box-buttons { flex-direction: column; }
+}
+
+/* Form fields for the label above a full-width input */
+.form-field { display: block; margin-top: 12px; }
+.form-field input {
+  display: block; box-sizing: border-box; width: 100%; height: 44px; margin-top: 6px; padding: 0 12px;
+  border: 1px solid var(--gray); border-radius: 6px; background: var(--white);
+  font-size: 16px;
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+@media (max-width: 700px) {
+  .form-row { grid-template-columns: 1fr; }
 }

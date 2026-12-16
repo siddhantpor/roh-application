@@ -93,11 +93,20 @@ def handle_member_checkout(event_id):
     if database.get_checkin(user_id, event_id) is None:
         return _redirect_to_event_card(event_id,
             'You never checked in to this event.')
-    if not database.add_checkout(user_id, event_id, _now_utc()):
+
+    checkout_time = _now_utc()
+    is_late = event['event_date'] < utils.today().isoformat()
+    if is_late:
+        # code entered after event EOD defaults to event end time
+        checkout_time = _to_utc(event['event_date'] + 'T' + event['end_time'])
+    if not database.add_checkout(user_id, event_id, checkout_time):
         return _redirect_to_event_card(event_id,
             'You already checked out of this event.')
 
     notifications.hours_to_review(user['display_name'] or user['email'], event)
+    if is_late:
+        flask.flash(f"Checked out of {event['event_title']}. Waiting for admin approval.")
+        return flask.redirect(flask.url_for('member_events'))
     return _redirect_to_event_card(event_id)
 
 
@@ -106,10 +115,10 @@ def _code_error(entered, expected, kind, event_title):
     if not entered.strip():
         return f'Enter the {kind} code.'
     if expected is None:
-        return f'This event has no {kind} code yet. Ask a director.'
+        return f'This event has no {kind} code yet. Ask an admin member.'
     if _clean_code(entered) != _clean_code(expected):
         return (f"That code doesn't match {event_title}. "
-            'Check the spelling, or ask a director.')
+            'Check the spelling, or ask an admin member.')
     return ''
 
 

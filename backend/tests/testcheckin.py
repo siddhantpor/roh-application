@@ -2,6 +2,7 @@
 
 # Tests for member check-in and check-out codes
 
+import datetime
 import os
 import sys
 import unittest
@@ -14,6 +15,7 @@ os.environ['DATABASE_URL'] = 'mock/database/url'
 import app as roh
 import databasepostgresql as database
 import notifications
+import utils
 
 ADMIN = {'user_id': 1, 'display_name': 'Alice', 'is_admin': True, 'approved': True,
          'auth0_sub': 'auth0|mock_admin', 'username': 'alice'}
@@ -25,6 +27,7 @@ class TestCheckin(unittest.TestCase):
 
     def setUp(self):
         self.event = {'event_id': 1, 'event_title': 'Park Cleanup',
+                      'event_date': '2026-11-07', 'end_time': '12:00',
                       'checkin_code': 'APPLE12', 'checkout_code': 'PEAR34'}
         accounts = {user['user_id']: user for user in (ADMIN, MEMBER)}
         self.db = {
@@ -78,9 +81,25 @@ class TestCheckin(unittest.TestCase):
         self.db['add_checkout'].assert_not_called()
 
         self.db['get_checkin'].return_value = {'time': '2026-11-07T14:00:00', 'approved': False}
-        response = self.enter_code('checkout', 'pear34')
+        with mock.patch.object(utils, 'today', return_value=datetime.date(2026, 11, 7)):
+            response = self.enter_code('checkout', 'pear34')
         self.assertEqual(response.location, '/member/events#event-1')
         self.assertEqual(self.db['add_checkout'].call_args.args[:2], (2, 1))
+
+    def test_checkout_time(self):
+        self.login(MEMBER)
+        self.db['get_checkin'].return_value = {'time': '2026-11-07T14:00:00', 'approved': False}
+        now = '2026-11-07T17:10:00'
+        # (day the code is entered, saved check-out time). 12:00 in New York is 17:00 UTC.
+        message = 'Checked out of Park Cleanup. Waiting for admin approval.'
+        for day, expected, flashes in ((7, now, []),
+                                       (9, '2026-11-07T17:00:00', [('message', message)])):
+            with mock.patch.object(utils, 'today', return_value=datetime.date(2026, 11, day)), \
+                    mock.patch.object(roh.checkin, '_now_utc', return_value=now):
+                self.enter_code('checkout', 'PEAR34')
+            self.db['add_checkout'].assert_called_with(2, 1, expected)
+            with self.client.session_transaction() as session:
+                self.assertEqual(session.get('_flashes', []), flashes)
 
     def test_generated_codes_work(self):
         self.login(ADMIN)
