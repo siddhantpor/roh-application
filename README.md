@@ -1,6 +1,4 @@
-# Rays of Hope Application
-
-<img src="frontend/static/images/logo.png" alt="Rays of Hope logo" width="64" />
+# <img src="frontend/static/images/logo.png" alt="Rays of Hope logo" width="64" /> Rays of Hope Application
 
 [Rays of Hope](https://www.raysofhopeinc.org/) is a nonprofit organization dedicated to empowering youth to become leaders through community service. This application serves to assist the organization's admin members in coordinating volunteers and managing service hours.
 
