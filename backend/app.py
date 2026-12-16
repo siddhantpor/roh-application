@@ -430,7 +430,8 @@ def admin_event_detail(event_id):
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
-    return flask.render_template('event-management/admin/event_details.html', event=event)
+    return flask.render_template('event-management/admin/event_details.html', event=event,
+                                 ended=_has_ended(event))
 
 
 @app.route('/admin/events/<int:event_id>/attendees')
