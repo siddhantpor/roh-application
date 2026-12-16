@@ -6,7 +6,7 @@
 
 Rays of Hope uses this application to organize volunteer events, track attendance, and verify community service hours. Volunteers can find events and keep a record of their service, while administrators manage membership, events, and hours approvals.
 
-**Demo Link**: [https://www.raysofhopeinc.org/](https://www.raysofhopeinc.org/)
+**Demo Link**: [https://rays-of-hope.onrender.com/](https://rays-of-hope.onrender.com/)
 
 ## What you can do
 
