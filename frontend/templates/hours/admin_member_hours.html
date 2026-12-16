@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <title>Member Hours · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,69 +9,69 @@
   <body>
     {% include 'header.html' %}
 
-    <div class="header-row">
-      <h1 class="header text-center">{{ member.display_name | default('', true) | trim or 'Member' }} · Hours</h1>
-    </div>
+    {% set member_name = member.display_name | default('', true) | trim or 'Member' %}
+    <main class="page-column">
+      <section class="box">
+        <h1 class="box-title">Hours by Event</h1>
+        <p class="box-subtitle">{{ member_name }}</p>
+        {% if start_date or end_date %}
+          <p class="text-dark-gray">
+            {% if start_date %}From {{ start_date | format_short_date }}, {{ start_date[:4] }}{% endif %}
+            {% if end_date %}{{ 'to' if start_date else 'Up to' }} {{ end_date | format_short_date }}, {{ end_date[:4] }}{% endif %}
+          </p>
+        {% endif %}
+        <div class="status-counts">
+          <span class="status-label status-green">{{ approved_hours | round(2) }} approved hours</span>
+          <span class="status-label status-yellow">{{ pending_hours | round(2) }} pending hours</span>
+        </div>
 
-    <p class="text-gray">Showing:
-      {% if start_date and end_date %}
-        {{ start_date | format_date }} – {{ end_date | format_date }}
-      {% elif start_date %}
-        On or after {{ start_date | format_date }}
-      {% elif end_date %}
-        On or before {{ end_date | format_date }}
-      {% else %}
-        All time
-      {% endif %}
-    </p>
+        {% if attendance %}
+          <div class="table-scroll">
+            <table class="record-table">
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Hours</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for event in attendance %}
+                  <tr>
+                    <td><a href="/admin/events/{{ event.event_id }}">{{ event.event_title }}</a></td>
+                    <td>{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }}</td>
+                    <td>{{ '—' if event.hours is none else event.hours | round(2) }}</td>
+                    <td>
+                      {% if event.checkout_time is none %}
+                        <span class="status-label status-red">Missing check-out</span>
+                      {% elif event.approved %}
+                        <span class="status-label status-green">Approved</span>
+                      {% else %}
+                        <span class="status-label status-yellow">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <button type="button" class="button {{ 'button-yellow' if not event.approved }} edit-hours-button"
+                        data-event-id="{{ event.event_id }}" data-user-id="{{ member.user_id }}"
+                        data-member="{{ member_name }}" data-event="{{ event.event_title }}"
+                        data-time="{{ event.start_time | format_time }} - {{ event.end_time | format_time }}"
+                        data-checkin="{{ event.checkin_input }}" data-checkout="{{ event.checkout_input }}"
+                        data-hours="{{ '' if event.hours is none else event.hours | round(2) }}">{{ 'Edit' if event.approved else 'Review' }}</button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p>No hours{{ ' for these dates' if start_date or end_date else ' yet' }}.</p>
+        {% endif %}
+      </section>
+    </main>
 
-    <div class="green-card">
-      <p class="header-bold text-center">{{ approved_hours | round(2) }} Approved Hours</p>
-      <p class="subtext text-center">{{ pending_hours | round(2) }} Pending Hours</p>
-      <p class="subtext text-center">Across {{ attendance | length }} events · {{ missing_checkouts }} missing checkouts</p>
-    </div>
-
-    <p class="header-bold">Hours by Event</p>
-
-    <div class="table-scroll">
-      <table class="hours-table member-hours-table">
-        <thead>
-          <tr>
-            <th scope="col">Event</th>
-            <th scope="col">Date</th>
-            <th scope="col">Hours</th>
-            <th scope="col">Status</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for event in attendance %}
-            <tr>
-              <td><a href="/admin/events/{{ event.event_id }}" class="card-link">{{ event.event_title }}</a></td>
-              <td>{{ event.event_date | format_date }}</td>
-              <td>
-                {% if event.checkout_time is none %}
-                  —
-                {% elif event.hours is none %}
-                  —
-                {% else %}
-                  {{ event.hours | round(2) }}
-                {% endif %}
-              </td>
-              <td>
-                {% if event.checkout_time is none %}Missing checkout · Pending
-                {% elif event.hours is none %}Hours unavailable · {{ 'Approved' if event.approved else 'Pending' }}
-                {% else %}{{ 'Approved' if event.approved else 'Pending' }}{% endif %}
-              </td>
-              <td><a href="/admin/events/{{ event.event_id }}/hours/{{ member.user_id }}" class="button button-shadow button-green">Review / Edit</a></td>
-            </tr>
-          {% else %}
-            <tr><td colspan="5">No attendance records match these dates.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
+    {% include 'check-in/admin/edit_hours_dialog.html' %}
     {% include 'footer.html' %}
   </body>
 </html>

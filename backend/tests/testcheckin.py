@@ -101,6 +101,39 @@ class TestCheckin(unittest.TestCase):
             with self.client.session_transaction() as session:
                 self.assertEqual(session.get('_flashes', []), flashes)
 
+    def test_event_leaves_registered_once_approved(self):
+        self.login(MEMBER)
+        self.event.update(start_time='09:00', event_locat='Park', attending=1)
+        # On the event day and two days later
+        for day, approved in ((7, False), (9, False), (7, True), (9, True)):
+            rows = [(1, True, datetime.datetime(2026, 11, 7, 14), approved),
+                    (1, False, datetime.datetime(2026, 11, 7, 17), approved)]
+            pool = mock.MagicMock()
+            connection = pool.connection.return_value.__enter__.return_value
+            connection.execute.return_value.fetchall.return_value = rows
+            with self.subTest(day=day, approved=approved), \
+                    mock.patch.object(database, '_get_pool', return_value=pool), \
+                    mock.patch.multiple(
+                        database, get_events=mock.Mock(side_effect=lambda: [dict(self.event)]),
+                        get_rsvps_for_user=mock.Mock(return_value={1: True}),
+                        get_unread_by_kind=mock.Mock(return_value={}),
+                        count_unread_notifications=mock.Mock(return_value=0)), \
+                    mock.patch.object(utils, 'today', return_value=datetime.date(2026, 11, day)):
+                registered = self.client.get('/member/events').get_data(as_text=True)
+                other = self.client.get('/member/events?tab=other').get_data(as_text=True)
+                if approved:
+                    self.assertNotIn('Park Cleanup', registered)
+                else:
+                    self.assertIn('Checked out: 9:00 AM - 12:00 PM · Waiting for admin approval',
+                                  registered)
+                    self.assertEqual('Today: Park Cleanup' in registered, day == 7)
+                self.assertNotIn('Park Cleanup', other)
+
+    def test_hours_notification(self):
+        with mock.patch.object(database, 'add_notifications') as add:
+            notifications.hours_reviewed(2, self.event, True, 2.0)
+        self.assertEqual(add.call_args.args[3], 'Your approved hours for this event: 2.0')
+
     def test_generated_codes_work(self):
         self.login(ADMIN)
         response = self.client.post('/admin/events/1/handlecodes')

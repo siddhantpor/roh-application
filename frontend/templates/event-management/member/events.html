@@ -22,12 +22,12 @@
           {% if tab == 'other' %}aria-current="page"{% endif %}>Other Events</a>
       </nav>
 
-      {% if tab == 'registered' and not missing_checkouts and not todays_events and not later_events %}
+      {% if tab == 'registered' and not missing_checkouts and not waiting_approval and not todays_events and not later_events %}
         <section class="box"><p>You haven’t registered for any events.</p></section>
 
       {% elif tab == 'registered' %}
-        {% for event in missing_checkouts + todays_events %}
-          {% set is_past = event in missing_checkouts %}
+        {% for event in missing_checkouts + todays_events + waiting_approval %}
+          {% set is_past = event not in todays_events %}
           {% set checked_in = event.checkin.state == 'checked_in' %}
           {% set can_check_in = event.checkin.state == 'not_checked_in' and not event.ended %}
           <section class="box" id="event-{{ event.event_id }}">
@@ -35,6 +35,8 @@
               <h2 class="box-title">{{ 'Today: ' if not is_past }}{{ event.event_title }}</h2>
               {% if checked_in and event.ended %}
                 <span class="status-label">Missing check-out</span>
+              {% elif event.checkin.state == 'checked_out' %}
+                <span class="status-label status-yellow">Pending</span>
               {% elif event.rsvp %}
                 <span class="status-label status-green">Attending</span>
               {% else %}
@@ -86,7 +88,7 @@
         {% if not todays_events %}
           <section class="box">
             <h2 class="box-title">Today</h2>
-            <p>No events today.</p>
+            <p>No more events today.</p>
           </section>
         {% endif %}
 
