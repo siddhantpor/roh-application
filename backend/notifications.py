@@ -136,9 +136,9 @@ def when_text(created_at):
 
 # ---- 3. writers: one per thing that can happen ------------------------
 
-def _write(what, user_ids, kind, title, body='', link='', event_id=None):
+def _write(what, user_ids, kind, title, body='', link='', event_id=None, post_id=None):
     try:
-        database.add_notifications(user_ids, kind, title, body, link, event_id)
+        database.add_notifications(user_ids, kind, title, body, link, event_id, post_id)
     except Exception as ex:
         log.warning('notification for %s failed: %s', what, ex)
 
@@ -193,7 +193,8 @@ def hours_reviewed(user_id, event, approved, hours=None):
 
 def new_post(post_id, post_title):
     _write('new post', database.get_approved_member_ids(), 'new_post',
-           'New post: ' + post_title, '', '/community-board#post-' + str(post_id))
+           'New post: ' + post_title, '', '/community-board#post-' + str(post_id),
+           post_id=post_id)
 
 
 # admins

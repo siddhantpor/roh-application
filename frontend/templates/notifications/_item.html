@@ -1,6 +1,13 @@
-{# One notification row on /notifications. Expects `item` with title, body, link, when, unread. #}
+{# One notification row on /notifications. Expects `item` with title, body, link, when, unread, deleted. #}
+{% if item.deleted %}
+<div class="notification deleted">
+  <span class="notification-title">{{ item.title }} (deleted)</span>
+  <span class="notification-when">{{ item.when }}</span>
+</div>
+{% else %}
 <a class="notification{% if item.unread %} unread{% endif %}" href="{{ item.link or '/notifications' }}">
   <span class="notification-title">{{ item.title }}</span>
   {% if item.body %}<span class="notification-body">{{ item.body }}</span>{% endif %}
   <span class="notification-when">{{ item.when }}</span>
 </a>
+{% endif %}
