@@ -299,7 +299,8 @@ def save_event(event_id=None):
     has_new_flyer = bool(flyer and flyer.filename)
     remove_flyer = flask.request.form.get('remove_poster') == 'yes'
     if remove_flyer and has_new_flyer:
-        flask.abort(400)
+        errors = {'flyer': 'Choose a new flyer or remove the current one, not both.'}
+        return _render_event_form(event, form, errors), 400
 
     # Keep the current flyer unless it is being replaced or removed
     old_public_id = event['graphic_public_id'] if event else None

@@ -26,74 +26,76 @@
         <section class="box"><p>No registered events right now.</p></section>
 
       {% elif tab == 'registered' %}
-        {% for event in missing_checkouts + todays_events + waiting_approval %}
-          {% set is_past = event not in todays_events %}
-          {% set checked_in = event.checkin.state == 'checked_in' %}
-          {% set can_check_in = event.checkin.state == 'not_checked_in' and not event.ended %}
-          <section class="box" id="event-{{ event.event_id }}">
-            <div class="box-heading">
-              <h2 class="box-title">{{ 'Today: ' if not is_past }}{{ event.event_title }}</h2>
-              {% if checked_in and event.ended %}
-                <span class="status-label">Missing check-out</span>
-              {% elif event.checkin.state == 'checked_out' %}
-                <span class="status-label status-yellow">Pending</span>
-              {% elif event.rsvp %}
-                <span class="status-label status-green">Attending</span>
-              {% else %}
-                <span class="status-label">Not Attending</span>
-              {% endif %}
-            </div>
-            <dl class="event-facts">
-              <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}{{ ', ' ~ event.event_date[:4] if is_past }}</dd></div>
-              <div><dt>Time</dt><dd>{{ event.start_time | format_time }} - {{ event.end_time | format_time }}</dd></div>
-              <div><dt>Location</dt><dd>{{ event.event_locat }}</dd></div>
-              <div><dt>Attending</dt><dd>{{ event.attending }}</dd></div>
-            </dl>
+        {% for heading, events in [
+          ('Missing Check-out', missing_checkouts), ('Today', todays_events), ('Waiting for Approval', waiting_approval)
+        ] if events or heading == 'Today' %}
+          <section class="box">
+            <h2 class="section-title">{{ heading }}</h2>
+            {% for event in events %}
+              {% set checked_in = event.checkin.state == 'checked_in' %}
+              {% set can_check_in = event.checkin.state == 'not_checked_in' and not event.ended %}
+              <div class="event-row" id="event-{{ event.event_id }}">
+                <div class="box-heading">
+                  <h3 class="box-title">{{ event.event_title }}</h3>
+                  {% if checked_in and event.ended %}
+                    <span class="status-label">Missing check-out</span>
+                  {% elif event.checkin.state == 'checked_out' %}
+                    <span class="status-label status-yellow">Pending</span>
+                  {% elif event.rsvp %}
+                    <span class="status-label status-green">Attending</span>
+                  {% else %}
+                    <span class="status-label">Not Attending</span>
+                  {% endif %}
+                </div>
+                <dl class="event-facts">
+                  <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}{{ ', ' ~ event.event_date[:4] if heading != 'Today' }}</dd></div>
+                  <div><dt>Time</dt><dd>{{ event.start_time | format_time }} - {{ event.end_time | format_time }}</dd></div>
+                  <div><dt>Location</dt><dd>{{ event.event_locat }}</dd></div>
+                  <div><dt>Attending</dt><dd>{{ event.attending }}</dd></div>
+                </dl>
 
-            {% if checked_in %}
-              <p>Checked in at {{ event.checkin.checkin_display }}.</p>
-            {% elif event.checkin.state == 'checked_out' %}
-              <p>Checked out: {{ event.checkin.checkin_display }} - {{ event.checkin.checkout_display }} · Waiting for admin approval</p>
-            {% elif event.ended %}
-              <p>This event has ended.</p>
-            {% endif %}
+                {% if checked_in %}
+                  <p>Checked in at {{ event.checkin.checkin_display }}.</p>
+                {% elif event.checkin.state == 'checked_out' %}
+                  <p>Checked out: {{ event.checkin.checkin_display }} - {{ event.checkin.checkout_display }} · Waiting for admin approval</p>
+                {% elif event.ended %}
+                  <p>This event has ended.</p>
+                {% endif %}
 
-            {% if checked_in or can_check_in %}
-              <form id="code-form-{{ event.event_id }}" method="post"
-                action="/member/events/{{ event.event_id }}/{{ 'handlecheckout' if checked_in else 'handlecheckin' }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="code-{{ event.event_id }}">
-                  {{ 'Check-out' if checked_in else 'Check-in' }} code from your event leader
-                  <span class="required">*</span>
-                </label>
-                <input class="code-input" id="code-{{ event.event_id }}" type="text" name="code"
-                  autocomplete="off" autocapitalize="characters" maxlength="12"
-                  required pattern=".*\S.*" title="Enter the code">
-              </form>
-            {% endif %}
-            {% if msg and msg_event_id == event.event_id %}
-              <p class="error-text" role="alert">{{ msg }}</p>
-            {% endif %}
+                {% if checked_in or can_check_in %}
+                  <form id="code-form-{{ event.event_id }}" method="post"
+                    action="/member/events/{{ event.event_id }}/{{ 'handlecheckout' if checked_in else 'handlecheckin' }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="code-{{ event.event_id }}">
+                      {{ 'Check-out' if checked_in else 'Check-in' }} code from your event leader
+                      <span class="required">*</span>
+                    </label>
+                    <input class="code-input" id="code-{{ event.event_id }}" type="text" name="code"
+                      autocomplete="off" autocapitalize="characters" maxlength="12"
+                      required pattern=".*\S.*" title="Enter the code">
+                  </form>
+                {% endif %}
+                {% if msg and msg_event_id == event.event_id %}
+                  <p class="error-text" role="alert">{{ msg }}</p>
+                {% endif %}
 
-            <div class="box-buttons">
-              {% if checked_in or can_check_in %}
-                <button type="submit" form="code-form-{{ event.event_id }}" class="button button-yellow">
-                  {{ 'Check Out' if checked_in else 'Check In' }}
-                </button>
-              {% endif %}
-              <a href="/member/events/{{ event.event_id }}" class="button">View Details</a>
-            </div>
+                <div class="box-buttons">
+                  {% if checked_in or can_check_in %}
+                    <button type="submit" form="code-form-{{ event.event_id }}" class="button button-yellow">
+                      {{ 'Check Out' if checked_in else 'Check In' }}
+                    </button>
+                  {% endif %}
+                  <a href="/member/events/{{ event.event_id }}" class="button">View Details</a>
+                </div>
+              </div>
+            {% else %}
+              <p>No more events today.</p>
+            {% endfor %}
           </section>
         {% endfor %}
-        {% if not todays_events %}
-          <section class="box">
-            <h2 class="box-title">Today</h2>
-            <p>No more events today.</p>
-          </section>
-        {% endif %}
 
         <section class="box">
-          <h2 class="box-title">Later events</h2>
+          <h2 class="section-title">Later Events</h2>
           {% if later_events %}
             <table class="record-table">
               <thead>

@@ -1,131 +1,137 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% include 'head_app.html' %}
-  <title>Manage Members · Rays of Hope</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-  {% include 'header.html' %}
-  <main class="content">
-    <div class="header-row">
-      <h1>Manage Members</h1>
-    </div>
+  <head>
+    <title>Manage Members · Rays of Hope</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% include 'head_app.html' %}
+    <link rel="stylesheet" href="/static/css/style.css">
+  </head>
+  <body>
+    {% include 'header.html' %}
 
-    <label class="create-event-card member-search">
-      <strong>Find a member</strong>
-      <input type="search" id="member-search" placeholder="Name or email" autocomplete="off">
-    </label>
-    <p id="member-search-none" class="text-gray" hidden>Nobody matches that.</p>
+    <main class="page-column">
+      <section class="box">
+        <h1 class="box-title">Manage Members</h1>
+        <label class="form-field">Member
+          <input type="search" id="member-search" placeholder="Name or email" autocomplete="off">
+        </label>
+        <p id="no-matches" hidden>No members match this search.</p>
+      </section>
 
-    {% for group in groups %}
-      {% if group.members %}
-      <details class="member-group" {% if group.open %}open{% endif %}>
-        <summary><h2 class="member-group-title">{{ group.title }} ({{ group.members | length }})</h2></summary>
-        <div class="table-scroll">
-          <table class="members-table">
-            <thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      {% for group in groups if group.members %}
+        <details class="box member-group" {{ 'open' if group.open }}>
+          <summary><h2 class="box-title">{{ group.title }} ({{ group.members | length }})</h2></summary>
+          <table class="record-table">
+            <thead>
+              <tr><th scope="col">Member</th><th></th></tr>
+            </thead>
             <tbody>
-            {% for member in group.members %}
-              <tr class="member-row">
-                <td>
-                  <div class="member-identity">
-                    {% if member.name %}<div><strong>{{ member.name }}</strong></div>{% endif %}
-                    <div class="text-dark-gray">{{ member.email }}</div>
-                  </div>
-                  {% if member.phone %}<div class="text-dark-gray">{{ member.phone }}</div>{% endif %}
-                </td>
-                <td>
-                  {% if member.is_admin %}Admin
-                  {% elif not member.auth0_sub %}Hasn't logged in yet
-                  {% elif member.approved %}Approved
-                  {% elif member.pending %}Pending review
-                  {% else %}Not approved{% endif %}
-                </td>
-                <td>
-                  {% if member.auth0_sub and not member.is_admin %}
-                    <form action="{{ url_for('update_membership', user_id=member.user_id) }}" method="post">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      {% if member.approved %}
-                        <button name="action" value="revoke" class="button button-shadow button-red">Revoke access</button>
-                      {% else %}
-                        <button name="action" value="approve" class="button button-shadow button-green">Approve</button>
-                        {% if member.pending %}<button name="action" value="decline" class="button button-shadow">Reject</button>{% endif %}
-                      {% endif %}
-                    </form>
-                    {% if member.approved %}
-                      <button type="button" class="button button-shadow promote-member-button"
-                              aria-haspopup="dialog" aria-controls="promote-member-dialog"
-                              data-action="{{ url_for('promote_member', user_id=member.user_id) }}"
-                              data-member="{{ member.name ~ ' (' ~ member.email ~ ')' if member.name and member.email else member.name or member.email }}">Promote to admin</button>
+              {% for member in group.members %}
+                <tr class="member-row">
+                  <td>
+                    <div class="member-identity">
+                      {% if member.name %}<strong>{{ member.name }}</strong>{% endif %}
+                      <div class="box-facts">{{ member.email }}</div>
+                    </div>
+                    {% if member.phone %}<div class="box-facts">{{ member.phone }}</div>{% endif %}
+                    {% if not member.auth0_sub and not member.is_admin %}
+                      <div class="box-facts">Hasn't logged in yet</div>
                     {% endif %}
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
+                  </td>
+                  <td>
+                    {% if member.auth0_sub and not member.is_admin %}
+                      {% set member_label = member.name ~ ' (' ~ member.email ~ ')' if member.name and member.email else member.name or member.email %}
+                      <div class="row-buttons">
+                        {% if member.approved %}
+                          <button type="button" class="button confirm-button"
+                            data-action="/admin/members/{{ member.user_id }}/promote"
+                            data-member="{{ member_label }}"
+                            data-message="They will get full admin access, including the ability to manage members, events, and volunteer hours."
+                            data-color="button-green">Promote to admin</button>
+                          <button type="button" class="button button-red confirm-button"
+                            data-action="/admin/members/{{ member.user_id }}/membership"
+                            data-member="{{ member_label }}"
+                            data-message="They will lose access to the app until an admin approves them again."
+                            data-color="button-red">Revoke access</button>
+                        {% else %}
+                          <form action="/admin/members/{{ member.user_id }}/membership" method="post">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button name="action" value="approve" class="button button-green">Approve</button>
+                            {% if member.pending %}
+                              <button name="action" value="decline" class="button button-red">Reject</button>
+                            {% endif %}
+                          </form>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
             </tbody>
           </table>
-        </div>
-      </details>
-      {% endif %}
-    {% endfor %}
-  </main>
-  <dialog class="board-dialog" id="promote-member-dialog"
-          aria-labelledby="promote-member-title" aria-describedby="promote-member-description">
-    <form method="dialog" class="board-dialog-header">
-      <p class="header-bold" id="promote-member-title">Promote to admin?</p>
-      <button class="button square-button" aria-label="Close">X</button>
-    </form>
-    <form method="post" id="promote-member-form" class="confirm-dialog-body">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <p id="promote-member-description">This will give <strong id="promote-member-name"></strong> full admin access, including the ability to manage members, events, and volunteer hours.</p>
-      <div class="confirm-dialog-buttons">
-        <button type="submit" formmethod="dialog" formnovalidate autofocus class="button button-shadow">Cancel</button>
-        <button type="submit" class="button button-shadow button-yellow">Promote to admin</button>
+        </details>
+      {% endfor %}
+    </main>
+
+    {# One pop-up for both promoting and revoking. #}
+    <dialog class="board-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+      <div class="board-dialog-header">
+        <p class="header-bold" id="confirm-title"></p>
       </div>
-    </form>
-  </dialog>
-  {% include 'footer.html' %}
-  <script>
-    const promoteDialog = document.getElementById('promote-member-dialog');
-    const promoteForm = document.getElementById('promote-member-form');
-    const promoteName = document.getElementById('promote-member-name');
+      <form method="post" id="confirm-form" class="confirm-dialog-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {# Only the membership route reads this. The promote route ignores it. #}
+        <input type="hidden" name="action" value="revoke">
+        <p><strong id="confirm-member"></strong></p>
+        <p id="confirm-message"></p>
+        <div class="stacked-buttons">
+          <button type="submit" id="confirm-submit" class="button"></button>
+          <button type="submit" formmethod="dialog" autofocus class="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
 
-    document.addEventListener('click', (event) => {
-      const button = event.target.closest('.promote-member-button');
-      if (!button) return;
-      promoteForm.action = button.dataset.action;
-      promoteName.textContent = button.dataset.member;
-      promoteDialog.showModal();
-    });
+    <script>
+      const dialog = document.querySelector('#confirm-dialog');
+      const confirmSubmit = document.querySelector('#confirm-submit');
 
-    promoteDialog.addEventListener('click', (event) => {
-      if (event.target === promoteDialog) promoteDialog.close();
-    });
-
-    // filter the lists as you type. groups with no matches get hidden.
-    (function () {
-      var box = document.getElementById('member-search');
-      var none = document.getElementById('member-search-none');
-      var groups = document.querySelectorAll('.member-group');
-      box.addEventListener('input', function () {
-        var q = box.value.trim().toLowerCase();
-        var shown = 0;
-        groups.forEach(function (group) {
-          var visible = 0;
-          group.querySelectorAll('.member-row').forEach(function (row) {
-            var hit = !q || row.querySelector('.member-identity').textContent.toLowerCase().indexOf(q) !== -1;
-            row.hidden = !hit;
-            if (hit) visible++;
-          });
-          group.hidden = visible === 0;
-          if (q && visible) group.open = true;
-          shown += visible;
+      document.querySelectorAll('.confirm-button').forEach(button => {
+        button.addEventListener('click', () => {
+          // form.action would be the input named "action", so set the attribute instead
+          document.querySelector('#confirm-form').setAttribute('action', button.dataset.action);
+          document.querySelector('#confirm-title').textContent = `${button.textContent}?`;
+          document.querySelector('#confirm-member').textContent = button.dataset.member;
+          document.querySelector('#confirm-message').textContent = button.dataset.message;
+          confirmSubmit.textContent = button.textContent;
+          confirmSubmit.className = `button ${button.dataset.color}`;
+          dialog.showModal();
         });
-        none.hidden = shown !== 0;
       });
-    })();
-  </script>
-</body>
+
+      // Clicking outside the box closes it
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close();
+      });
+
+      // Filter the members while typing, and hide groups with no matches
+      document.querySelector('#member-search').addEventListener('input', event => {
+        const search = event.target.value.trim().toLowerCase();
+        let anyMatches = false;
+        document.querySelectorAll('.member-group').forEach(group => {
+          let groupMatches = false;
+          group.querySelectorAll('.member-row').forEach(row => {
+            const text = row.querySelector('.member-identity').textContent.toLowerCase();
+            row.hidden = !text.includes(search);
+            if (!row.hidden) groupMatches = true;
+          });
+          group.hidden = !groupMatches;
+          if (search && groupMatches) group.open = true;
+          if (groupMatches) anyMatches = true;
+        });
+        document.querySelector('#no-matches').hidden = anyMatches;
+      });
+    </script>
+
+    {% include 'footer.html' %}
+  </body>
 </html>

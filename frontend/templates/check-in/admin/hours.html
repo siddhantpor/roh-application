@@ -13,8 +13,10 @@
     <main class="page-column">
       <section class="box">
         <h1 class="box-title">Review Hours</h1>
-        <p class="box-subtitle">{{ event.event_title }}</p>
-        <p class="text-dark-gray">{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }} · {{ event_time }}</p>
+        <dl class="facts-box">
+          <div><dt>Event</dt><dd>{{ event.event_title }}</dd></div>
+          <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }} · {{ event_time }}</dd></div>
+        </dl>
 
         {% if records %}
           <div class="status-counts">

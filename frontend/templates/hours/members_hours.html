@@ -33,13 +33,15 @@
           {% if attendance %}
             <table class="record-table">
               <thead>
-                <tr><th scope="col">Event</th><th scope="col">Date</th><th scope="col">Hours</th></tr>
+                <tr><th scope="col">Event</th><th scope="col">Hours</th></tr>
               </thead>
               <tbody>
                 {% for event in attendance %}
                   <tr>
-                    <td><a href="/member/events/{{ event.event_id }}">{{ event.event_title }}</a></td>
-                    <td>{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }}</td>
+                    <td>
+                      <strong>{{ event.event_title }}</strong>
+                      <div class="box-facts">{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }}</div>
+                    </td>
                     <td>{{ '—' if event.hours is none else event.hours | round(2) }}</td>
                   </tr>
                 {% endfor %}

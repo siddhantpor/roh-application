@@ -12,7 +12,9 @@
     <main class="page-column">
       <section class="box">
         <h1 class="box-title">Attendees</h1>
-        <p class="box-subtitle">{{ event.event_title }}</p>
+        <dl class="facts-box">
+          <div><dt>Event</dt><dd>{{ event.event_title }}</dd></div>
+        </dl>
         <div class="status-counts">
           <span class="status-label status-green">{{ attending }} attending</span>
           <span class="status-label status-red">{{ not_attending }} not attending</span>
