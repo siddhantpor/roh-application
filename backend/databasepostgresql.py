@@ -32,28 +32,49 @@ def _get_pool():
 # -----------------------------------------------------------------------
 
 
+# Only each member's latest RSVP counts as attending.
+_EVENT_QUERY = """
+    SELECT e.event_id, e.event_date, e.event_starttime,
+           e.event_endtime, e.event_title, e.event_descrip,
+           e.event_locat, e.graphic_link, e.checkin_code,
+           e.checkout_code, e.graphic_public_id,
+           (SELECT COUNT(*) FROM
+               (SELECT DISTINCT ON (user_id) user_id, accepted FROM rsvps
+                WHERE event_id = e.event_id ORDER BY user_id, time DESC) latest
+             JOIN accounts a ON a.user_id = latest.user_id
+             WHERE latest.accepted = true AND a.approved = true
+               AND a.is_admin IS NOT TRUE),
+           e.event_lat, e.event_lng, e.cert_descrip
+    FROM events e
+"""
+
+
 def get_event(event_id):
-    """Return one event, or None. Only each member's latest RSVP counts as attending."""
+    """Return one event, or None."""
     with _get_pool().connection() as connection:
         row = connection.execute(
-            """
-            SELECT e.event_id, e.event_date, e.event_starttime,
-                   e.event_endtime, e.event_title, e.event_descrip,
-                   e.event_locat, e.graphic_link, e.checkin_code,
-                   e.checkout_code, e.graphic_public_id,
-                   (SELECT COUNT(*) FROM
-                       (SELECT DISTINCT ON (user_id) user_id, accepted FROM rsvps
-                        WHERE event_id = e.event_id ORDER BY user_id, time DESC) latest
-                     JOIN accounts a ON a.user_id = latest.user_id
-                     WHERE latest.accepted = true AND a.approved = true
-                       AND a.is_admin IS NOT TRUE),
-                   e.event_lat, e.event_lng, e.cert_descrip
-            FROM events e WHERE e.event_id = %s
-            """,
-            [event_id],
+            _EVENT_QUERY + "WHERE e.event_id = %s", [event_id]
         ).fetchone()
-    if row is None:
-        return None
+    return None if row is None else _event_from_row(row)
+
+
+def get_events(start_date=None, end_date=None):
+    """Return events in date order. A date of None means no limit."""
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            _EVENT_QUERY
+            + """
+            WHERE (%s::date IS NULL OR e.event_date >= %s)
+              AND (%s::date IS NULL OR e.event_date <= %s)
+            ORDER BY e.event_date, e.event_starttime
+            """,
+            [start_date, start_date, end_date, end_date],
+        ).fetchall()
+    return [_event_from_row(row) for row in rows]
+
+
+def _event_from_row(row):
+    """Turn a row from _EVENT_QUERY into a dictionary."""
     return {
         "event_id": row[0],
         "event_date": _date_text(row[1]),
@@ -71,48 +92,6 @@ def get_event(event_id):
         "event_lng": row[13],
         "cert_description": row[14],
     }
-
-
-def get_events(start_date=None, end_date=None):
-    """Return events in date order. A date of None means no limit."""
-    with _get_pool().connection() as connection:
-        rows = connection.execute(
-            """
-            SELECT 
-                e.event_id, e.event_date, e.event_starttime,
-                e.event_endtime, e.event_title, e.event_descrip,
-                e.event_locat, e.graphic_link, e.checkin_code,
-                e.checkout_code, e.graphic_public_id,
-                (SELECT COUNT(*) FROM
-                       (SELECT DISTINCT ON (user_id) user_id, accepted FROM rsvps
-                        WHERE event_id = e.event_id ORDER BY user_id, time DESC) latest
-                     JOIN accounts a ON a.user_id = latest.user_id
-                     WHERE latest.accepted = true AND a.approved = true
-                       AND a.is_admin IS NOT TRUE)
-            FROM events e
-            WHERE (%s::date IS NULL OR e.event_date >= %s)
-              AND (%s::date IS NULL OR e.event_date <= %s)
-            ORDER BY e.event_date, e.event_starttime
-            """,
-            [start_date, start_date, end_date, end_date],
-        ).fetchall()
-    return [
-        {
-            "event_id": row[0],
-            "event_date": _date_text(row[1]),
-            "start_time": _time_text(row[2]),
-            "end_time": _time_text(row[3]),
-            "event_title": row[4],
-            "event_descrip": row[5],
-            "event_locat": row[6],
-            "graphic_link": row[7],
-            "checkin_code": row[8],
-            "checkout_code": row[9],
-            "graphic_public_id": row[10],
-            "attending": row[11],
-        }
-        for row in rows
-    ]
 
 
 def add_event(
@@ -276,11 +255,35 @@ def get_event_rsvps(event_id):
 
 
 def get_checkin(user_id, event_id):
-    return _get_record(True, user_id, event_id)
+    """Return the member's check-in for one event, or None."""
+    with _get_pool().connection() as connection:
+        row = connection.execute(
+            """
+            SELECT time, approved FROM attendance
+            WHERE user_id = %s AND event_id = %s AND is_checkin = true
+            """,
+            [user_id, event_id],
+        ).fetchone()
+    if row is None:
+        return None
+    return {"time": _timestamp_text(row[0]), "approved": row[1] is True}
 
 
-def get_checkout(user_id, event_id):
-    return _get_record(False, user_id, event_id)
+def get_attendance_for_user(user_id):
+    """Return {event_id: {"checkin_time": ..., "checkout_time": ...}} for one member.
+
+    A time that hasn't been recorded is left out.
+    """
+    with _get_pool().connection() as connection:
+        rows = connection.execute(
+            "SELECT event_id, is_checkin, time FROM attendance WHERE user_id = %s",
+            [user_id],
+        ).fetchall()
+    attendance = {}
+    for event_id, is_checkin, time in rows:
+        key = "checkin_time" if is_checkin else "checkout_time"
+        attendance.setdefault(event_id, {})[key] = _timestamp_text(time)
+    return attendance
 
 
 def add_checkin(user_id, event_id, time):
@@ -289,21 +292,6 @@ def add_checkin(user_id, event_id, time):
 
 def add_checkout(user_id, event_id, time):
     return _add_record(False, user_id, event_id, time)
-
-
-def _get_record(is_checkin, user_id, event_id):
-    """Return the member's check-in or check-out, or None."""
-    with _get_pool().connection() as connection:
-        row = connection.execute(
-            """
-            SELECT time, approved FROM attendance
-            WHERE user_id = %s AND event_id = %s AND is_checkin = %s
-            """,
-            [user_id, event_id, is_checkin],
-        ).fetchone()
-    if row is None:
-        return None
-    return {"time": _timestamp_text(row[0]), "approved": row[1] is True}
 
 
 def _add_record(is_checkin, user_id, event_id, time):
@@ -764,14 +752,7 @@ def update_post(post_id, post_title, body, images=(), removed_image_ids=()):
             max_images = current_app.config["POST_MAX_IMAGES"]
             if image_count + len(images) > max_images:
                 raise PostImageLimitError(f"This post now has too many images. Reopen it and keep at most {max_images}.")
-            for offset, image in enumerate(images):
-                connection.execute(
-                    """
-                    INSERT INTO post_images (post_id, image_url, public_id, position)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    [post_id, image["image_url"], image["public_id"], position + offset],
-                )
+            _add_post_images(connection, post_id, images, position)
     return [row[0] for row in removed]
 
 
@@ -782,15 +763,20 @@ def add_post(author_id, post_title, body, images=()):
             "INSERT INTO posts (author_id, post_title, body) VALUES (%s, %s, %s) RETURNING post_id",
             [author_id, post_title, body],
         ).fetchone()[0]
-        for position, image in enumerate(images):
-            connection.execute(
-                """
-                INSERT INTO post_images (post_id, image_url, public_id, position)
-                VALUES (%s, %s, %s, %s)
-            """,
-                [post_id, image["image_url"], image["public_id"], position],
-            )
+        _add_post_images(connection, post_id, images)
     return post_id
+
+
+def _add_post_images(connection, post_id, images, first_position=0):
+    """Save images in order, starting at first_position."""
+    for position, image in enumerate(images, first_position):
+        connection.execute(
+            """
+            INSERT INTO post_images (post_id, image_url, public_id, position)
+            VALUES (%s, %s, %s, %s)
+            """,
+            [post_id, image["image_url"], image["public_id"], position],
+        )
 
 
 def delete_post(post_id):

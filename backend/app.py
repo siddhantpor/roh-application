@@ -497,11 +497,12 @@ def member_events():
     notifications.mark_seen_from_query()
     user_id = auth.get_user()['user_id']
     rsvps = database.get_rsvps_for_user(user_id)
+    attendance = database.get_attendance_for_user(user_id)
 
     registered_events, other_events = [], []
     for event in database.get_events(start_date=utils.today()):
         event['rsvp'] = rsvps.get(event['event_id'])
-        event['checkin'] = checkin.card_state(user_id, event['event_id'])
+        event['checkin'] = checkin.card_state(attendance.get(event['event_id'], {}))
         (registered_events if event['rsvp'] is True else other_events).append(event)
 
     tab = flask.request.args.get('tab', 'registered')

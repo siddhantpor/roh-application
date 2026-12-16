@@ -323,18 +323,19 @@ def _validate_edit_hours(values):
 # Helpers
 #-----------------------------------------------------------------------
 
-def card_state(user_id, event_id):
-    """Return the check-in status for one event card on /member/events."""
-    checkin = database.get_checkin(user_id, event_id)
-    checkout = database.get_checkout(user_id, event_id)
-    if checkin is None:
+def card_state(attendance):
+    """Return the check-in status for one event card on /member/events.
+
+    attendance is one event's entry from database.get_attendance_for_user.
+    """
+    checkin_display = _format_time(attendance.get('checkin_time'))
+    checkout_display = _format_time(attendance.get('checkout_time'))
+    if checkin_display is None:
         return {'state': 'not_checked_in'}
-    if checkout is None:
-        return {'state': 'checked_in',
-            'checkin_display': _format_time(checkin['time'])}
-    return {'state': 'checked_out',
-        'checkin_display': _format_time(checkin['time']),
-        'checkout_display': _format_time(checkout['time'])}
+    if checkout_display is None:
+        return {'state': 'checked_in', 'checkin_display': checkin_display}
+    return {'state': 'checked_out', 'checkin_display': checkin_display,
+        'checkout_display': checkout_display}
 
 
 def _get_attendance_record(event_id, user_id):
