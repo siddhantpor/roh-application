@@ -6,6 +6,7 @@ from pathlib import Path
 import click
 import dotenv
 import flask
+import psycopg
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -53,6 +54,7 @@ database.init_app(app)
 
 @app.before_request
 def set_upload_request_limit():
+    """Allow larger requests on the image upload routes."""
     # This hook runs before CSRFProtect reads the multipart form.
     if flask.request.method != 'POST':
         return
@@ -65,6 +67,7 @@ def set_upload_request_limit():
 
 @app.errorhandler(RequestEntityTooLarge)
 def upload_request_too_large(error):
+    """Send the admin back to the upload form with a message about the size limit."""
     endpoint = flask.request.endpoint
     args = flask.request.view_args or {}
     image_mb = app.config['IMAGE_MAX_MB']
@@ -81,6 +84,16 @@ def upload_request_too_large(error):
     return flask.redirect(flask.url_for(endpoint, **args), code=303)
 
 
+@app.errorhandler(psycopg.OperationalError)
+def database_unavailable(error):
+    """Show a clear message when the database can't be reached."""
+    app.logger.error('Database unavailable: %s', error)
+    flask.g.current_user = None  # so the page header doesn't query the database again
+    return flask.render_template('error.html',
+        message="We're having trouble reaching our database. "
+                'Please try again in a few minutes.'), 503
+
+
 CSRFProtect(app)
 auth.init(app)
 checkin.init(app)
@@ -91,15 +104,15 @@ utils.init(app)
 
 @app.route('/sw.js')
 def service_worker():
+    """Serve the service worker script."""
     # must be served from the site root so it can control every page, not just /static/
-    response = flask.send_from_directory(app.static_folder, 'sw.js')
-    response.headers['Cache-Control'] = 'no-cache'
-    return response
+    return flask.send_from_directory(app.static_folder, 'sw.js')
 
 
 @app.route('/')
 @app.route('/index')
 def index():
+    """Show the welcome page, or send a logged-in user to their events."""
     user = auth.get_user()
     if user is None:
         return flask.render_template('welcome.html')
@@ -110,34 +123,35 @@ def index():
 
 @app.route('/admin/events')
 def events():
+    """List upcoming events, past events, or past events with hours to review."""
     auth.authenticate_admin()
     tab = flask.request.args.get('tab', 'upcoming')
     if tab not in ('upcoming', 'past', 'pending'):
         tab = 'upcoming'
 
-    now = datetime.datetime.now(checkin.LOCAL_TIMEZONE)
-    upcoming_events = []
-    past_events = []
-    for event in database.get_events():
-        if not _has_ended(event, now):
-            upcoming_events.append(event)
-        else:
-            past_events.append(event)
-
-    if tab == 'past':
-        admin_events = list(reversed(past_events))
-    elif tab == 'pending':
-        pending_ids = database.get_pending_hours_event_ids()
-        admin_events = [event for event in reversed(past_events)
-                        if event['event_id'] in pending_ids]
+    all_events = database.get_events()
+    if tab == 'upcoming':
+        admin_events = [event for event in all_events if not _has_ended(event)]
     else:
-        admin_events = upcoming_events
+        # Most recent first
+        admin_events = [event for event in reversed(all_events) if _has_ended(event)]
+    if tab == 'pending':
+        pending_ids = database.get_pending_hours_event_ids()
+        admin_events = [event for event in admin_events if event['event_id'] in pending_ids]
+
     return flask.render_template('event-management/admin/events.html',
                                  admin_events=admin_events, tab=tab)
 
 
+def _read_hours_filters():
+    """Return the start date, end date and search text from the admin hours pages."""
+    args = flask.request.args
+    return (args.get('start_date') or None, args.get('end_date') or None,
+            args.get('search', '').strip())
+
+
 def _validate_date_filters(start_date, end_date):
-    # Check the dates before they reach the database
+    """Return an error message for each date filter that isn't valid."""
     errors = {}
     dates = {}
     for key, label, value in (('start_date', 'start', start_date),
@@ -155,27 +169,27 @@ def _validate_date_filters(start_date, end_date):
 
 @app.route('/admin/hours')
 def admin_volunteer_hours():
+    """Show every volunteer's total hours, with date and search filters."""
     auth.authenticate_admin()
-    start_date = flask.request.args.get('start_date') or None
-    end_date = flask.request.args.get('end_date') or None
-    search = flask.request.args.get('search', '').strip()
+    start_date, end_date, search = _read_hours_filters()
     errors = _validate_date_filters(start_date, end_date)
     if errors:
-        html_code = flask.render_template('hours/admin_hours.html', members=[],
-            start_date=start_date, end_date=end_date, search=search, errors=errors)
-        return flask.make_response(html_code, 400)
-    members = {}
+        return flask.render_template('hours/admin_hours.html', members=[],
+            start_date=start_date, end_date=end_date, search=search, errors=errors), 400
+
+    # Add up each member's hours
+    totals = {}
     for record in database.get_admin_hours(start_date, end_date):
         user_id = record['user_id']
-        if user_id not in members:
-            members[user_id] = {
+        if user_id not in totals:
+            totals[user_id] = {
                 'user_id': user_id,
                 'name': (record['display_name'] or '').strip() or 'Member',
                 'email': record['email'], 'events': 0,
                 'approved_hours': 0, 'pending_hours': 0,
                 'missing_checkouts': 0,
             }
-        member = members[user_id]
+        member = totals[user_id]
         member['events'] += 1
         if record['checkout_time'] is None:
             member['missing_checkouts'] += 1
@@ -184,25 +198,24 @@ def admin_volunteer_hours():
         else:
             member['pending_hours'] += record['hours'] or 0
 
-    members = sorted(members.values(), key=lambda member: member['name'].lower())
+    volunteers = sorted(totals.values(), key=lambda member: member['name'].lower())
     if search:
-        members = [member for member in members
-                   if search.lower() in member['name'].lower()
-                   or search.lower() in member['email'].lower()]
-    return flask.render_template('hours/admin_hours.html', members=members,
+        volunteers = [member for member in volunteers
+                      if search.lower() in member['name'].lower()
+                      or search.lower() in member['email'].lower()]
+    return flask.render_template('hours/admin_hours.html', members=volunteers,
                                  start_date=start_date, end_date=end_date, search=search,
                                  errors={})
 
 
 @app.route('/admin/hours/<int:user_id>')
 def admin_member_hours(user_id):
+    """Show one volunteer's hours for each event."""
     auth.authenticate_admin()
     member = database.get_account(user_id)
     if member is None or member['is_admin']:
         flask.abort(404)
-    start_date = flask.request.args.get('start_date') or None
-    end_date = flask.request.args.get('end_date') or None
-    search = flask.request.args.get('search', '').strip()
+    start_date, end_date, search = _read_hours_filters()
     errors = _validate_date_filters(start_date, end_date)
     if errors:
         flask.abort(400, ' '.join(errors.values()))
@@ -218,32 +231,39 @@ def admin_member_hours(user_id):
         start_date=start_date, end_date=end_date, search=search)
 
 
+def _render_event_form(event, values, errors):
+    """Render the create/edit form. event is None when creating one."""
+    return flask.render_template('event-management/admin/create_event.html',
+                                 event=event, values=values, errors=errors)
+
+
 @app.route('/admin/events/create')
 def admin_create_event():
+    """Show a blank event form."""
     auth.authenticate_admin()
-    return flask.render_template('event-management/admin/create_event.html', event=None, values={},
-                                 errors={})
+    return _render_event_form(event=None, values={}, errors={})
 
 
 @app.route('/admin/events/<int:event_id>/edit')
 def admin_edit_event(event_id):
+    """Show the form filled in with an event's current details."""
     auth.authenticate_admin()
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
-    if _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
+    if _has_ended(event):
         return _past_event_redirect(event_id)
     values = {'date': event['event_date'], 'title': event['event_title'],
               'start_time': event['start_time'], 'end_time': event['end_time'],
               'location': event['event_locat'], 'description': event['event_descrip'],
               'cert_description': event['cert_description'],
-              'lat': event.get('event_lat'), 'lng': event.get('event_lng')}
-    return flask.render_template('event-management/admin/create_event.html', event=event,
-                                 values=values, errors={})
+              'lat': event['event_lat'], 'lng': event['event_lng']}
+    return _render_event_form(event, values, errors={})
 
 
 @app.route('/admin/places/search')
 def admin_place_search():
+    """Return places matching the text typed in the location box."""
     auth.authenticate_admin()
     return flask.jsonify(places.search(flask.request.args.get('q', '')))
 
@@ -251,56 +271,60 @@ def admin_place_search():
 @app.route('/admin/events/create', methods=['POST'])
 @app.route('/admin/events/<int:event_id>/edit', methods=['POST'])
 def save_event(event_id=None):
+    """Create an event, or update the one with this id."""
     auth.authenticate_admin()
-    event = database.get_event(event_id) if event_id is not None else None
-    if event_id is not None and event is None:
-        flask.abort(404)
-    if event is not None and _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
-        return _past_event_redirect(event_id)
+    event = None
+    if event_id is not None:
+        event = database.get_event(event_id)
+        if event is None:
+            flask.abort(404)
+        if _has_ended(event):
+            return _past_event_redirect(event_id)
+
+    # Check the form
     form = {key: flask.request.form.get(key, '').strip() for key in
-            ('date', 'start_time', 'end_time', 'title', 'description', 'location', 'cert_description')}
-    url = event['graphic_link'] if event else None
-    public_id = event['graphic_public_id'] if event else None
-    uploaded_id = None
+            ('date', 'start_time', 'end_time', 'title', 'description', 'location',
+             'cert_description', 'lat', 'lng')}
     errors = _validate_event(form)
-    values = dict(form, lat=flask.request.form.get('lat', ''),
-                  lng=flask.request.form.get('lng', ''))
     if errors:
-        return flask.render_template('event-management/admin/create_event.html',
-                                     event=event, values=values, errors=errors), 400
-    lat, lng = _parse_pin(flask.request.form.get('lat'), flask.request.form.get('lng'))
+        return _render_event_form(event, form, errors), 400
+    lat, lng = _parse_pin(form['lat'], form['lng'])
     flyer = flask.request.files.get('flyer')
-    remove = flask.request.form.get('remove_poster') == 'yes'
-    if remove and flyer and flyer.filename:
+    has_new_flyer = bool(flyer and flyer.filename)
+    remove_flyer = flask.request.form.get('remove_poster') == 'yes'
+    if remove_flyer and has_new_flyer:
         flask.abort(400)
-    if flyer and flyer.filename:
+
+    # Keep the current flyer unless it is being replaced or removed
+    old_public_id = event['graphic_public_id'] if event else None
+    if has_new_flyer:
         try:
             url, public_id = posters.upload(flyer)
         except (posters.ImageValidationError, posters.ImageUploadError) as error:
-            return flask.render_template('event-management/admin/create_event.html',
-                                         event=event, values=values,
-                                         errors={'flyer': str(error)}), error.status_code
-        uploaded_id = public_id
-    elif remove:
+            return _render_event_form(event, form, {'flyer': str(error)}), error.status_code
+    elif event and not remove_flyer:
+        url, public_id = event['graphic_link'], old_public_id
+    else:
         url, public_id = None, None
 
-    # If the database write fails, remove any image uploaded by this request.
+    details = (form['date'], form['start_time'], form['end_time'], form['title'],
+               form['description'], form['cert_description'], form['location'],
+               url, public_id)
     try:
         if event is None:
-            event_id = database.add_event(form['date'], form['start_time'], form['end_time'],
-                form['title'], form['description'], form['cert_description'], form['location'], url, public_id,
-                event_lat=lat, event_lng=lng)
-            database.set_event_codes(event_id, *checkin.generate_code_pair())
+            event_id = database.add_event(*details, event_lat=lat, event_lng=lng)
         else:
-            database.update_event(event_id, form['date'], form['start_time'], form['end_time'],
-                form['title'], form['description'], form['cert_description'], form['location'], url, public_id,
-                event_lat=lat, event_lng=lng)
+            database.update_event(event_id, *details, event_lat=lat, event_lng=lng)
     except Exception:
-        if uploaded_id:
-            posters.delete(uploaded_id)
+        # The save failed, so don't leave the new flyer in Cloudinary
+        if has_new_flyer:
+            posters.delete(public_id)
         raise
-    if event and event['graphic_public_id'] and event['graphic_public_id'] != public_id:
-        posters.delete(event['graphic_public_id'])
+    if old_public_id and old_public_id != public_id:
+        posters.delete(old_public_id)
+
+    if event is None:
+        database.set_event_codes(event_id, *checkin.generate_code_pair())
     saved = database.get_event(event_id)
     if event is None:
         notifications.new_event(saved)
@@ -311,23 +335,27 @@ def save_event(event_id=None):
 
 
 def _details_changed(before, after):
+    """Return whether the date, time or location changed."""
     # fixing a typo in the description shouldn't ping everyone who rsvped
     keys = ('event_date', 'start_time', 'end_time', 'event_locat')
     return any(before[key] != after[key] for key in keys)
 
 
-def _has_ended(event, now):
+def _has_ended(event, now=None):
+    """Return whether the event is over. Tests can pass in their own current time."""
+    now = now or datetime.datetime.now(utils.LOCAL_TIMEZONE)
     event_end = datetime.datetime.fromisoformat(event['event_date'] + 'T' + event['end_time'])
-    return event_end.replace(tzinfo=checkin.LOCAL_TIMEZONE) <= now
+    return event_end.replace(tzinfo=utils.LOCAL_TIMEZONE) <= now
 
 
 def _past_event_redirect(event_id):
+    """Send the admin back to an event that can no longer be edited."""
     flask.flash('This event has already ended, so it can no longer be edited.')
     return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
 
 
 def _parse_pin(lat, lng):
-    lat, lng = (lat or '').strip(), (lng or '').strip()
+    """Return the map pin as two numbers, or (None, None) if no pin was placed."""
     if not lat and not lng:
         return None, None
     try:
@@ -340,6 +368,7 @@ def _parse_pin(lat, lng):
 
 
 def _validate_event(form):
+    """Return an error message for each form field that needs fixing."""
     errors = {}
     if not form['title']:
         errors['title'] = 'Enter an event title.'
@@ -357,35 +386,39 @@ def _validate_event(form):
         errors['date'] = 'Select an event date.'
     else:
         try:
-            date = datetime.date.fromisoformat(form['date'])
+            if datetime.date.fromisoformat(form['date']) < utils.today():
+                errors['date'] = 'Select a date on or after today.'
         except ValueError:
             errors['date'] = 'Enter a valid date.'
-        else:
-            if date < datetime.datetime.now(checkin.LOCAL_TIMEZONE).date():
-                errors['date'] = 'Select a date on or after today.'
 
-    times = {}
-    for key, missing_msg, invalid_msg in (
-            ('start_time', 'Select a start time.', 'Enter a valid start time.'),
-            ('end_time', 'Select an end time.', 'Enter a valid end time.')):
-        if not form[key]:
-            errors[key] = missing_msg
-            continue
-        try:
-            parsed = datetime.time.fromisoformat(form[key])
-        except ValueError:
-            parsed = None
-        if parsed is None or parsed.tzinfo:
-            errors[key] = invalid_msg
-        else:
-            times[key] = parsed
-    if len(times) == 2 and times['end_time'] <= times['start_time']:
+    start_time = _parse_time(form['start_time'])
+    end_time = _parse_time(form['end_time'])
+    if not form['start_time']:
+        errors['start_time'] = 'Select a start time.'
+    elif start_time is None:
+        errors['start_time'] = 'Enter a valid start time.'
+    if not form['end_time']:
+        errors['end_time'] = 'Select an end time.'
+    elif end_time is None:
+        errors['end_time'] = 'Enter a valid end time.'
+    elif start_time is not None and end_time <= start_time:
         errors['end_time'] = 'End time must be after the start time.'
     return errors
 
 
+def _parse_time(text):
+    """Return the text as a time, or None if it isn't a valid one."""
+    try:
+        time = datetime.time.fromisoformat(text)
+    except ValueError:
+        return None
+    # Event times are always New York time, so a time zone isn't allowed
+    return None if time.tzinfo else time
+
+
 @app.route('/admin/events/<int:event_id>')
 def admin_event_detail(event_id):
+    """Show one event to an admin."""
     auth.authenticate_admin()
     event = database.get_event(event_id)
     if event is None:
@@ -395,26 +428,28 @@ def admin_event_detail(event_id):
 
 @app.route('/admin/events/<int:event_id>/attendees')
 def admin_attendees(event_id):
+    """List volunteers and whether they are attending an event."""
     auth.authenticate_admin()
     if database.get_event(event_id) is None:
         flask.abort(404)
-    members = database.get_event_rsvps(event_id)
-    attending = len([m for m in members if m['status'] == 'Attending'])
-    pending = len([m for m in members if m['status'] == 'Pending'])
-    not_attending = len([m for m in members if m['status'] == 'Not Attending'])
-    return flask.render_template('event-management/admin/attendees.html',
-                                 event_id=event_id, members=members, attending=attending,
-                                 pending=pending, not_attending=not_attending)
+    rsvps = database.get_event_rsvps(event_id)
+    statuses = [rsvp['status'] for rsvp in rsvps]
+    return flask.render_template('event-management/admin/attendees.html', members=rsvps,
+                                 attending=statuses.count('Attending'),
+                                 pending=statuses.count('Pending'),
+                                 not_attending=statuses.count('Not Attending'))
 
 
 @app.route('/admin/members')
 def members():
+    """List all accounts, grouped by membership status."""
     auth.authenticate_admin()
     return flask.render_template('event-management/admin/members.html',
                                  groups=_group_members(database.get_members()))
 
 
-def _group_members(members):
+def _group_members(accounts):
+    """Split the accounts into the sections shown on the members page."""
     # one flat list gets unreadable once there are a few years of volunteers.
     # pending ones go first since that's what the admin came here to do.
     groups = [
@@ -424,7 +459,7 @@ def _group_members(members):
         {'key': 'declined', 'title': 'Not approved', 'members': [], 'open': False},
     ]
     by_key = {g['key']: g for g in groups}
-    for member in members:
+    for member in accounts:
         if member['is_admin']:
             key = 'admins'
         elif member['approved']:
@@ -445,6 +480,7 @@ def _group_members(members):
 
 @app.route('/admin/members/<int:user_id>/membership', methods=['POST'])
 def update_membership(user_id):
+    """Approve or decline a volunteer's request, or revoke their access."""
     auth.authenticate_admin()
     action = flask.request.form.get('action')
     if action not in ('approve', 'decline', 'revoke'):
@@ -466,13 +502,15 @@ def update_membership(user_id):
         flask.abort(404, 'No eligible volunteer account was found.')
     if action == 'approve':
         notifications.account_approved(user_id)
-    flask.flash('Membership approved.' if action == 'approve' else
-                ('Membership declined.' if action == 'decline' else 'Membership access revoked.'))
+    messages = {'approve': 'Membership approved.', 'decline': 'Membership declined.',
+                'revoke': 'Membership access revoked.'}
+    flask.flash(messages[action])
     return flask.redirect('/admin/members')
 
 
 @app.route('/admin/members/<int:user_id>/promote', methods=['POST'])
 def promote_member(user_id):
+    """Make a volunteer an admin."""
     auth.authenticate_admin()
     if not database.promote_member(user_id):
         flask.abort(404, 'No eligible volunteer account was found.')
@@ -482,32 +520,37 @@ def promote_member(user_id):
 
 @app.route('/member/events')
 def member_events():
+    """List upcoming events the member signed up for, or all the others."""
     auth.authenticate_member()
     notifications.mark_seen_from_query()
     user_id = auth.get_user()['user_id']
     rsvps = database.get_rsvps_for_user(user_id)
+    attendance = database.get_attendance_for_user(user_id)
 
     registered_events, other_events = [], []
-    for event in database.get_events(start_date=checkin.today()):
+    for event in database.get_events(start_date=utils.today()):
         event['rsvp'] = rsvps.get(event['event_id'])
-        event['checkin'] = checkin.card_state(user_id, event['event_id'])
-        (registered_events if event['rsvp'] is True else other_events).append(event)
+        event['checkin'] = checkin.card_state(attendance.get(event['event_id'], {}))
+        if event['rsvp'] is True:
+            registered_events.append(event)
+        else:
+            other_events.append(event)
 
     tab = flask.request.args.get('tab', 'registered')
     if tab not in ('registered', 'other'):
         tab = 'registered'
+    shown_events = registered_events if tab == 'registered' else other_events
 
-    events = registered_events if tab == 'registered' else other_events
-    
     msg = flask.request.args.get('msg', '')
     msg_event_id = flask.request.args.get('msg_event_id', type=int)
     return flask.render_template('event-management/member/events.html',
-                                 events=events, tab=tab,
+                                 events=shown_events, tab=tab,
                                  msg=msg, msg_event_id=msg_event_id)
 
 
 @app.route('/member/events/<int:event_id>')
 def member_event_detail(event_id):
+    """Show one event to a member, with their RSVP."""
     auth.authenticate_member()
     notifications.mark_seen_from_query()
     event = database.get_event(event_id)
@@ -519,6 +562,7 @@ def member_event_detail(event_id):
 
 @app.route('/member/events/<int:event_id>/rsvp', methods=['POST'])
 def member_rsvp(event_id):
+    """Save a member's yes or no RSVP."""
     auth.authenticate_member()
     if database.get_event(event_id) is None:
         flask.abort(404)
@@ -527,54 +571,46 @@ def member_rsvp(event_id):
     database.add_rsvp(auth.get_user()['user_id'], event_id, accepted, time)
     return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
 
+
+def _read_member_dates():
+    """Return the start and end dates to show, covering all past hours by default."""
+    start_date = flask.request.args.get('start_date')
+    end_date = flask.request.args.get('end_date')
+    errors = _validate_date_filters(start_date, end_date)
+    if errors:
+        flask.abort(400, ' '.join(errors.values()))
+    return start_date or '1900-01-01', end_date or utils.today()
+
+
 @app.route('/member/hours')
 def member_hours():
+    """Show a member's approved hours, as JSON when the date filter changes."""
     auth.authenticate_member()
     notifications.mark_seen_from_query()
-    user = auth.get_user()
-    user_id = user['user_id']
-    start_date = flask.request.args.get('start_date') or '1900-01-01'
-    end_date = flask.request.args.get('end_date') or checkin.today()
-    attendance = database.get_hours(user_id, start_date, end_date)
+    start_date, end_date = _read_member_dates()
+    attendance = database.get_hours(auth.get_user()['user_id'], start_date, end_date)
     total_hours = sum(event['hours'] or 0 for event in attendance)
-    total_events = len(attendance)
     if flask.request.args.get('ajax') == '1':
-        return flask.jsonify(
-            hours=total_hours,
-            events=total_events,
-            attendance=attendance,
-    )
-    return flask.render_template('hours/members_hours.html',
-                                 hours=total_hours,
-                                 events=total_events,
-                                 member_attendance=attendance)
+        return flask.jsonify(hours=total_hours, events=len(attendance), attendance=attendance)
+    return flask.render_template('hours/members_hours.html', hours=total_hours,
+                                 events=len(attendance), member_attendance=attendance)
+
 
 @app.route('/member/hours/pdf')
 def member_hours_pdf():
+    """Return a PDF certificate of the member's hours."""
     auth.authenticate_member()
-
+    start_date, end_date = _read_member_dates()
     user = auth.get_user()
-    start_date = flask.request.args.get('start_date') or '1900-01-01'
-    end_date = flask.request.args.get('end_date') or checkin.today()
+    attendance = database.get_hours(user['user_id'], start_date, end_date)
+    pdf_buffer = _build_hours_pdf(member_name=user['display_name'], attendance=attendance)
+    return flask.send_file(pdf_buffer, mimetype='application/pdf',
+                           download_name='community-service-hours.pdf')
 
-    attendance = database.get_hours(
-        user['user_id'], start_date, end_date
-    )
-
-    pdf_buffer = _build_hours_pdf(
-        member_name=user['display_name'],
-        attendance=attendance
-    )
-
-    return flask.send_file(
-        pdf_buffer,
-        mimetype='application/pdf',
-        as_attachment=False,
-        download_name='community-service-hours.pdf',
-    )
 
 @app.after_request
 def prevent_page_caching(response):
+    """Stop browsers from keeping copies of pages e.g. after logging out."""
     if flask.request.endpoint != 'static':
         response.headers['Cache-Control'] = 'no-store'
     return response

@@ -84,7 +84,7 @@ class MockDatabase:
                             'checkout_time': checkout, 'event_title': event['event_title'],
                             'event_date': event['event_date'],
                             'approved': approved and checkout is not None,
-                            'hours': database._hours_between(checkin, checkout)})
+                            'hours': database.hours_between(checkin, checkout)})
         return sorted(records, key=lambda r: r['event_date'], reverse=True)
 
     def get_attendance(self, event_id):
@@ -95,7 +95,7 @@ class MockDatabase:
                                 'checkin_time': checkin, 'checkin_approved': approved,
                                 'checkout_time': checkout,
                                 'checkout_approved': approved and checkout is not None,
-                                'hours': database._hours_between(checkin, checkout)})
+                                'hours': database.hours_between(checkin, checkout)})
         return records
 
     def update_attendance(self, user_id, event_id, checkin_time, checkout_time, approved):
@@ -172,7 +172,7 @@ class TestVolunteerHours(unittest.TestCase):
     # Unit tests
 
     def test_hours_between(self):
-        hours = database._hours_between
+        hours = database.hours_between
         self.assertEqual(hours('2026-12-01T14:00:00', '2026-12-01T14:00:00'), 0.0)
         self.assertEqual(hours('2026-12-01T14:00:00', '2026-12-01T14:00:01'), 0.0)
         self.assertEqual(hours('2026-12-01T14:00:00', '2026-12-01T14:20:00'), 0.33)

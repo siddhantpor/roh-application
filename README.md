@@ -10,13 +10,24 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+To run the tests, also run `pip install -r requirements-dev.txt`.
+
 If you do not already have a `.env`, copy `backend/.env.example` to `.env`.
 Fill in required credentials from shared doc. Use `SESSION_COOKIE_SECURE=false` for local HTTP
 and `true` for deployed HTTPS. Leave `FLASK_DEBUG=0` outside local debugging.
 
-Use the existing Neon database, which already has `accounts.auth0_sub` (with a
-unique index) and `events.graphic_public_id`. The app does not create or change
-the database schema on startup.
+For a fresh PostgreSQL database, run `backend/database.sql` once before starting
+Flask. In Neon, run the file in the SQL Editor for the new database. With `psql`,
+set `DATABASE_URL` in your shell to the new database's connection string and run
+this from the repository root:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/database.sql
+```
+
+Use the same connection string in `.env`. The setup script creates the tables,
+constraints, and indexes for a fresh install. For the team's existing Neon
+database, keep using its connection string in `.env`.
 
 Start the app:
 
@@ -26,8 +37,8 @@ python backend/app.py
 
 Open **http://localhost:5001**. One server handles the whole application.
 
-Unexpected Auth0, Cloudinary, and database failures currently use Flask's default
-error page. Custom recovery messages are deferred.
+If the database can't be reached, users see a message asking them to try again.
+Other unexpected errors use Flask's default error page.
 
 ## Accounts
 
@@ -48,7 +59,7 @@ python -m flask --app backend/app set-admin 'person@example.com' --revoke
 Admins use `/admin/events/create` or `/admin/events/<id>/edit`. The browser posts the
 file to Flask; Flask validates it and uploads it to Cloudinary. PostgreSQL stores
 `graphic_link` and `graphic_public_id` on the event. Existing event detail pages
-show the stored image. JPEG, PNG, and WebP are accepted, up to 5 MB and 25 megapixels.
+show the stored image. JPEG, PNG, and WebP are accepted, up to 10 MB and 25 megapixels.
 
 ## Code map
 

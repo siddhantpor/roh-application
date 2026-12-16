@@ -90,7 +90,6 @@
           working immediately. Members who already checked in are not affected.</p>
         <form id="regen-form" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="return_to" value="events">
           <div class="confirm-modal-buttons">
             <button type="submit" name="which" value="checkin" class="button button-red">Regenerate check-in code</button>
             <button type="submit" name="which" value="checkout" class="button button-red">Regenerate check-out code</button>

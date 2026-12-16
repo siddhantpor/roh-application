@@ -16,7 +16,6 @@
     {% if c.state == 'not_checked_in' %}
       <form action="/member/events/{{ event.event_id }}/handlecheckin" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="back" value="events">
         <p class="label">Check-in code</p>
         <input class="code-input {% if err %}is-error{% endif %}" type="text" name="code"
                autocomplete="off" autocapitalize="characters" maxlength="12"
@@ -28,7 +27,6 @@
       <p class="label">Checked in at {{ c.checkin_display }}</p>
       <form action="/member/events/{{ event.event_id }}/handlecheckout" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="back" value="events">
         <p class="caption text-gray">Leaving? Enter the check-out code.</p>
         <input class="code-input {% if err %}is-error{% endif %}" type="text" name="code"
                autocomplete="off" autocapitalize="characters" maxlength="12"

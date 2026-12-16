@@ -1,4 +1,13 @@
+"""Date and time helpers shared by the routes and templates."""
 import datetime
+import zoneinfo
+
+# Times are stored in UTC and shown in this zone.
+LOCAL_TIMEZONE = zoneinfo.ZoneInfo('America/New_York')
+
+def today():
+    """Return today's date in New York."""
+    return datetime.datetime.now(LOCAL_TIMEZONE).date()
 
 def format_date(date):
     if not date: 

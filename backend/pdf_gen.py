@@ -1,9 +1,11 @@
+"""Builds the community service hours certificate as a PDF"""
 import io
 from datetime import date
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
@@ -15,6 +17,8 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+
+import utils
 
 ORGANIZATION_STATEMENT = (
     "Rays Of Hope (ROH) is a 501c3 nonprofit youth community service organization. "
@@ -36,22 +40,26 @@ ORGANIZATION_STATEMENT = (
     "public speaking, public service and organizational development."
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SIGNATURE_PATH = PROJECT_ROOT / "frontend" / "static" / "images" / "director_signature.png"
+CONTACT_EMAIL = "contact@raysofhopeinc.org"
+
+IMAGES_DIR = Path(__file__).resolve().parent.parent / "frontend" / "static" / "images"
+LOGO_PATH = IMAGES_DIR / "logo.png"
+SIGNATURE_PATH = IMAGES_DIR / "director_signature.png"
+
+PAGE_WIDTH, PAGE_HEIGHT = letter
+MARGIN = 0.6 * inch
 
 
 def _build_hours_pdf(member_name, attendance):
-    issue_date = date.today()
+    """Return a buffer holding the certificate for a member's approved hours."""
+    issue_date = utils.today()
     buffer = io.BytesIO()
-
-    page_width, _ = letter
-    margin = 0.6 * inch
 
     doc = SimpleDocTemplate(
         buffer,
         pagesize=letter,
-        leftMargin=margin,
-        rightMargin=margin,
+        leftMargin=MARGIN,
+        rightMargin=MARGIN,
         topMargin=1.45 * inch,  # leave room for the branded header
         bottomMargin=0.6 * inch,
         title="Community Service Hours Confirmation",
@@ -72,8 +80,6 @@ def _build_hours_pdf(member_name, attendance):
     body_style = ParagraphStyle(
         "CertificateBody",
         parent=styles["BodyText"],
-        alignment=TA_LEFT,
-        fontName="Helvetica",
         fontSize=10,
         leading=15,
         spaceAfter=12,
@@ -90,7 +96,6 @@ def _build_hours_pdf(member_name, attendance):
     cell_style = ParagraphStyle(
         "TableCell",
         parent=styles["BodyText"],
-        fontName="Helvetica",
         alignment=TA_CENTER,
         fontSize=8.5,
         leading=11,
@@ -99,12 +104,11 @@ def _build_hours_pdf(member_name, attendance):
         "TableHeader",
         parent=cell_style,
         fontName="Helvetica-Bold",
-        alignment=TA_CENTER,
     )
 
     story = []
 
-    story.append(Paragraph(issue_date.strftime("%B %-d, %Y"), body_style))
+    story.append(Paragraph(f"{issue_date:%B} {issue_date.day}, {issue_date:%Y}", body_style))
     story.append(Paragraph("Community Service Hours Confirmation", title_style))
     story.append(Paragraph(ORGANIZATION_STATEMENT, body_style))
     story.append(Paragraph(
@@ -128,7 +132,7 @@ def _build_hours_pdf(member_name, attendance):
             Paragraph(_format_hours(event.get("hours")), header_style),
         ])
 
-    usable_width = page_width - 2 * margin
+    usable_width = PAGE_WIDTH - 2 * MARGIN
     column_widths = [
         0.16 * usable_width,
         0.30 * usable_width,
@@ -163,11 +167,10 @@ def _build_hours_pdf(member_name, attendance):
         body_style,
     ))
 
-
     story.append(Spacer(1, 0.2 * inch))
     story.append(Paragraph(
         "Feel free to reach out to us with any questions or concerns at "
-        "908-244-9000 and/or contact@raysofhopeinc.org.",
+        f"908-244-9000 and/or {CONTACT_EMAIL}.",
         body_style,
     ))
 
@@ -175,14 +178,14 @@ def _build_hours_pdf(member_name, attendance):
     story.append(Paragraph("Warmest regards,", body_style))
     story.append(Spacer(1, 0.15 * inch))
     signature = Image(
-        str(PROJECT_ROOT/"frontend"/"static"/"images"/"director_signature.png"),
+        str(SIGNATURE_PATH),
         width=1.6 * inch,
         height=0.45 * inch,
     )
     signature_cell = Table([[signature]], colWidths=[1.6 * inch])
     signature_cell.hAlign = "LEFT"
     signature_cell.setStyle(TableStyle([
-        ("LEFTPADDING", (0, 0), (-1, -1), -8),  # points; try a more negative value
+        ("LEFTPADDING", (0, 0), (-1, -1), -8),  # line the signature up with the text
         ("RIGHTPADDING", (0, 0), (-1, -1), 0),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
@@ -191,57 +194,54 @@ def _build_hours_pdf(member_name, attendance):
 
     story.append(Paragraph("Lisa Hall<br/>Rays of Hope Director", body_style))
 
-    def draw_header(canvas, doc):
-            canvas.saveState()
-
-            banner_y = letter[1] - 1.12 * inch
-            canvas.setFillColor(colors.HexColor("#F2B544"))
-            canvas.rect(
-                margin,
-                banner_y,
-                page_width - 2 * margin,
-                0.62 * inch,
-                fill=1,
-                stroke=0,
-            )
-
-            canvas.setFillColor(colors.HexColor("#5F4613"))
-            canvas.setFont("Helvetica-Bold", 22)
-            canvas.drawCentredString(page_width / 2, letter[1] - 0.38 * inch, "Rays of Hope")
-
-            canvas.setFont("Helvetica", 9)
-            canvas.drawString(margin + 0.70 * inch, banner_y + 0.23 * inch, "www.raysofhopeinc.org")
-            canvas.drawCentredString(page_width / 2, banner_y + 0.23 * inch, "contact@raysofhopeinc.org")
-            canvas.drawRightString(page_width - margin - 0.70 * inch, banner_y + 0.23 * inch, "(908) 244-9000")
-
-            logo_path = Path(str(PROJECT_ROOT/"frontend"/"static"/"images"/"logo.png"))
-            if logo_path.exists():
-                logo = Image(str(logo_path), width=0.95 * inch, height=0.95 * inch)
-                logo.drawOn(canvas, margin - 0.30 * inch, banner_y - 0.1 * inch)
-
-            canvas.restoreState()
-
-    doc.build(story, onFirstPage=draw_header, onLaterPages=draw_header)
+    doc.build(story, onFirstPage=_draw_header, onLaterPages=_draw_header)
     buffer.seek(0)
     return buffer
 
 
+def _draw_header(canvas, _doc):
+    """Draw the logo and contact banner at the top of each page."""
+    canvas.saveState()
+
+    banner_y = PAGE_HEIGHT - 1.12 * inch
+    canvas.setFillColor(colors.HexColor("#F2B544"))
+    canvas.rect(
+        MARGIN,
+        banner_y,
+        PAGE_WIDTH - 2 * MARGIN,
+        0.62 * inch,
+        fill=1,
+        stroke=0,
+    )
+
+    canvas.setFillColor(colors.HexColor("#5F4613"))
+    canvas.setFont("Helvetica-Bold", 22)
+    canvas.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 0.38 * inch, "Rays of Hope")
+
+    text_y = banner_y + 0.23 * inch
+    canvas.setFont("Helvetica", 9)
+    canvas.drawString(MARGIN + 0.70 * inch, text_y, "www.raysofhopeinc.org")
+    canvas.drawCentredString(PAGE_WIDTH / 2, text_y, CONTACT_EMAIL)
+    canvas.drawRightString(PAGE_WIDTH - MARGIN - 0.70 * inch, text_y, "(908) 244-9000")
+
+    logo = Image(str(LOGO_PATH), width=0.95 * inch, height=0.95 * inch)
+    logo.drawOn(canvas, MARGIN - 0.30 * inch, banner_y - 0.1 * inch)
+
+    canvas.restoreState()
+
+
 def _format_event_date(value):
-    if not value:
-        return ""
-    try:
-        return date.fromisoformat(str(value)).strftime("%-m/%-d/%y")
-    except ValueError:
-        return str(value)
+    """Convert '2026-11-07' to '11/7/26'."""
+    day = date.fromisoformat(value)
+    return f"{day.month}/{day.day}/{day:%y}"
 
 
 def _format_hours(value):
+    """Show hours without trailing zeros, e.g. 2.0 as '2'."""
     number = float(value or 0)
     return f"{number:g}"
 
 
 def _escape_pdf_text(value):
-    from xml.sax.saxutils import escape
+    """Escape <, > and &, which ReportLab would read as formatting tags."""
     return escape(str(value or ""))
-
-

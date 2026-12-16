@@ -1,0 +1,4 @@
+-r requirements.txt
+coverage==7.16.0
+playwright==1.62.0
+pylint==4.0.8
