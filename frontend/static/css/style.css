@@ -44,25 +44,8 @@ input, textarea {
   font-size: 20px;
 }
 
-.subtext-bold {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.caption {
-  font-size: 10px;
-}
-
-.label {
-  font-size: 9px;
-}
-
 .text-gray {
   color: var(--gray);
-}
-
-.text-dark-gray {
-  color: var(--dark-gray);
 }
 
 .text-red {
@@ -89,27 +72,6 @@ input, textarea {
   transform: translateY(1px);
 }
 
-.button-shadow {
-  border: 1px solid rgb(0 0 0 / 0.1);
-  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-}
-
-.home-button {
-  height: 55px;
-}
-
-.square-button {
-  box-sizing: border-box;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-}
-
-.button-row {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-}
 .event-tabs {
   display: flex;
   justify-content: center;
@@ -140,10 +102,6 @@ input, textarea {
   color: var(--black);
 }
 
-.button-red {
-  background: var(--red);
-}
-
 .button-yellow {
   background: var(--yellow);
   color: var(--black);
@@ -151,91 +109,6 @@ input, textarea {
 
 .button-red {
   background: var(--light-red);
-}
-
-.event-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 21px;
-  padding: 12px 21px 21px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-  max-width: 900px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.event-card p {
-  margin: 0;
-}
-
-.event-card .post-actions {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
-  display: flex;
-  gap: 8px;
-}
-
-.event-card .post-actions .delete-post-button img {
-  width: 16px;
-  height: 16px;
-}
-
-.event-card .post-actions ~ .text-gray,
-.event-card .post-actions ~ .header-bold {
-  padding-right: 88px;
-}
-
-.create-event-card {
-  -webkit-appearance: none;
-  appearance: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-  padding: 10px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-}
-
-.create-event-card input,
-.create-event-card textarea {
-  box-sizing: border-box;
-  width: 100%;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-}
-
-.create-event-card textarea {
-  height: 90px;
-  padding: 8px 10px;
-  resize: vertical;
-}
-
-.create-event-card input[type="file"] {
-  height: auto;
-  padding: 8px 10px;
-}
-
-.display-name-input {
-  width: 100%;
-  max-width: 200px;
-  min-height: 16px;
-  box-sizing: border-box;
-  font-size: 12px;
-  padding:6px 8px;
-  border-radius: 10px;
-  border: 1px solid #888888
 }
 
 /* Shared navigation. */
@@ -286,37 +159,10 @@ input, textarea {
   .site-menu-toggle .bell-badge { display: none; }
 }
 
-/* Authentication screens */
 .content { max-width: 960px; margin: 32px auto; padding: 0 16px; }
-.auth-layout { max-width: 480px; }
-.auth-card p { line-height: 1.6; }
-.auth-note { color: var(--dark-gray); }
-.auth-card {
-  padding: 28px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-  background: var(--white);
-}
-.welcome-logo { object-fit: contain; }
-.action-button { display: inline-block; padding: 12px 16px; border-radius: 10px; text-decoration: none; }
-.action-primary { background: #f5bf24; color: var(--black); }
-.action-secondary { border: 1px solid var(--gray); }
 .event-poster { display: block; max-width: 100%; max-height: 600px; object-fit: contain; margin: 0 auto;}
 .table-scroll { overflow-x: auto; }
 th, td { padding: 10px; text-align: left; vertical-align: top; }
-@media (max-width: 640px) {
-
-  /* Phone sizes. The Figma sizes (9-12px) are too small to read on a
-     phone, so bump the text in event cards and the buttons around them.
-     Desktop keeps the Figma sizes. */
-  .event-card .label { font-size: 14px; }
-  .event-card .caption { font-size: 13px; }
-  .event-card .text-gray,
-  .event-card .text-dark-gray { font-size: 14px; }
-  .event-card .header-bold { font-size: 22px; }
-  .home-button { font-size: 16px; }
-  .event-card .code-input { font-size: 20px; height: 48px; }
-}
 
 .post-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 
@@ -376,8 +222,15 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
 .post-image-remove { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .post-image-remove input[type="checkbox"] { width: auto; height: auto; }
 
+/* The line sets the title and author apart from the post itself */
+.post-header { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgb(0 0 0 / 0.15); }
+.box .post-header p { margin: 4px 0 0; }
+
+.reaction-error:empty { display: none; }
 .reactions {
+  margin-top: 12px;
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -411,7 +264,8 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   display: flex;
   gap: 4px;
   padding: 6px;
-  border-radius: 10px;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 6px;
   background: var(--white);
 }
 
@@ -451,13 +305,7 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   background: var(--green);
 }
 
-.reactors-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  margin-left: auto;
-  font-size: 12px;
-}
+.reactors-link { margin-left: auto; }
 
 body:has(.board-dialog[open]) {
   overflow: hidden;
@@ -513,10 +361,9 @@ body:has(.board-dialog[open]) {
 
 .confirm-dialog-body { padding: 12px 16px 16px; }
 .confirm-dialog-body p { margin: 0 0 8px; overflow-wrap: anywhere; }
-.confirm-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.confirm-dialog-buttons .button { min-height: 44px; }
+.confirm-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 16px 16px; }
+.confirm-dialog-buttons .button { min-height: 44px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
 
-.post-actions .button,
 .board-dialog .button { cursor: pointer; }
 
 /* Location autocomplete */
@@ -582,13 +429,9 @@ body:has(.board-dialog[open]) {
   .notification-when { font-size: 13px; }
 }
 
-/* Phone layout for buttons and tabs. */
+/* Phone layout for tabs. */
 @media (max-width: 640px) {
   .content { margin: 20px auto; }
-
-  /* dashboard: stack the three big buttons full width */
-  .button-row { flex-direction: column; gap: 12px; padding: 0 16px; }
-  .home-button { width: 100%; box-sizing: border-box; }
 
   /* tabs share the row evenly and wrap their text instead of overflowing */
   .event-tabs { margin: 0 0 20px; padding: 0 16px; }
@@ -603,15 +446,17 @@ body:has(.board-dialog[open]) {
   margin-bottom: 16px; padding: 16px;
   border: 1px solid rgb(0 0 0 / 0.15); border-radius: 6px; background: var(--white);
 }
-.box p { margin: 8px 0; }
+.box p { margin: 8px 0; overflow-wrap: anywhere; }
 .box-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.page-heading { margin-bottom: 16px; }
+.page-heading .button { white-space: nowrap; }
 .box-title { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px titles inside */
 .event-details h1.box-title { font-size: 18px; }
 .section-title { margin: 0; }
 .box-facts { color: var(--dark-gray); font-size: 13px; }
 .box-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.box .button {
+.box .button, .page-heading .button {
   min-height: 40px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px;
   font-size: 14px; cursor: pointer;
 }
@@ -648,6 +493,7 @@ h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px ti
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
   margin: 12px 0; padding: 12px; border-radius: 6px; background: #f3f3f3;
 }
+.profile-facts { grid-template-columns: 1fr; } /* gives long emails the full width */
 .facts-box dt { color: var(--dark-gray); font-size: 12px; }
 .facts-box dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 
@@ -687,6 +533,8 @@ h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px ti
   .box .box-buttons { flex-direction: column; }
 }
 
+.box .post-buttons { flex-direction: row; } /* Edit and Delete fit side by side on a phone */
+
 /* Form fields for the label above a full-width input */
 .form-field { display: block; margin-top: 12px; font-weight: 700; }
 .form-field input, .form-field textarea, .form-field .location-suggestions { font-weight: 400; }
@@ -702,6 +550,11 @@ h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px ti
 .form-box .form-field { margin-top: 16px; }
 .form-box .text-red:empty { display: none; }
 .form-box .event-poster { max-height: 200px; margin: 12px 0; }
+/* Roomier spacing for the first page people see */
+.welcome-box { padding: 28px; }
+.welcome-box .box-title { margin: 20px 0; }
+.welcome-box p { margin: 16px 0; line-height: 1.6; }
+.welcome-box .box-buttons { margin: 20px 0; }
 .form-submit { width: 100%; margin-top: 12px; }
 /* Two dates or times side by side; they stack if the year would be cut off */
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); column-gap: 8px; }

@@ -8,18 +8,17 @@
 </head>
 <body>
   {% include 'header.html' %}
-  <main class="content auth-layout">
-    <section class="auth-card">
-      <h1>What’s your name?</h1>
+  <main class="page-column">
+    <section class="box form-box">
+      <h1 class="box-title">What’s your name?</h1>
       <p>Enter your name so organizers can recognize you.</p>
       <form action="/profile" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="create-event-card" for="display-name">
-          Name
-          <input id="display-name" name="display_name" type="text"
-                 value="{{ display_name }}" autocomplete="name" pattern=".*\S.*" title="Name can't be blank." required>
+        <label class="form-field">Name <span class="required">*</span>
+          <input name="display_name" type="text" value="{{ display_name }}" autocomplete="name"
+            pattern=".*\S.*" title="Name can't be blank." required>
         </label>
-        <button type="submit" class="action-button action-primary">Continue</button>
+        <button type="submit" class="button button-yellow form-submit">Continue</button>
       </form>
     </section>
   </main>

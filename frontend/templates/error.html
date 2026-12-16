@@ -8,11 +8,13 @@
 </head>
 <body>
   {% include 'header.html' %}
-  <main class="content auth-layout">
-    <section class="auth-card">
-      <h1>Something went wrong</h1>
+  <main class="page-column">
+    <section class="box form-box">
+      <h1 class="box-title">Something went wrong</h1>
       <p>{{ message }}</p>
-      <a class="action-button action-primary" href="{{ url_for('index') }}">Return home</a>
+      <div class="box-buttons">
+        <a class="button button-yellow" href="{{ url_for('index') }}">Return home</a>
+      </div>
     </section>
   </main>
   {% include 'footer.html' %}
