@@ -32,15 +32,13 @@ def community_board():
     posts = database.get_posts()
     counts = database.get_reaction_counts()
     my_reactions = database.get_user_reactions(auth.get_user()['user_id'])
-    is_admin = auth.is_admin()
     for post in posts:
         post['created_at'] = post['created_at'].astimezone(utils.LOCAL_TIMEZONE)
         if post['edited_at']:
             post['edited_at'] = post['edited_at'].astimezone(utils.LOCAL_TIMEZONE)
         _add_reactions(post, counts.get(post['post_id'], {}), my_reactions.get(post['post_id']))
-    template = 'admin/board.html' if is_admin else 'member/board.html'
-    return flask.render_template(f'community-board/{template}', posts=posts,
-                                 reactions=REACTIONS, is_admin=is_admin)
+    return flask.render_template('community-board/board.html', posts=posts,
+                                 reactions=REACTIONS, is_admin=auth.is_admin())
 
 
 def react_to_post(post_id):
