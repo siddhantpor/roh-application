@@ -41,7 +41,7 @@
         {# Below section replaces this part when a filter changes. #}
         <div id="member-hours" class="table-scroll">
           {% if members %}
-            <table class="record-table">
+            <table class="record-table members-hours-table">
               <thead>
                 <tr>
                   <th scope="col">Member</th>
@@ -49,18 +49,20 @@
                   <th scope="col">Approved hours</th>
                   <th scope="col">Pending hours</th>
                   <th scope="col">Missing checkouts</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {% for member in members %}
                   <tr>
-                    <td>
-                      <a href="/admin/hours/{{ member.user_id }}?start_date={{ (start_date or '') | urlencode }}&amp;end_date={{ (end_date or '') | urlencode }}&amp;search={{ search | urlencode }}">{{ member.name }}</a>
-                    </td>
+                    <td><strong>{{ member.name }}</strong></td>
                     <td>{{ member.events }}</td>
                     <td>{{ member.approved_hours | round(2) }}</td>
                     <td>{{ member.pending_hours | round(2) }}</td>
                     <td>{{ member.missing_checkouts }}</td>
+                    <td>
+                      <a class="button" href="/admin/hours/{{ member.user_id }}?start_date={{ (start_date or '') | urlencode }}&amp;end_date={{ (end_date or '') | urlencode }}&amp;search={{ search | urlencode }}">View Hours</a>
+                    </td>
                   </tr>
                 {% endfor %}
               </tbody>

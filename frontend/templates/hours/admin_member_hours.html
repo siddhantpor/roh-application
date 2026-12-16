@@ -13,13 +13,18 @@
     <main class="page-column">
       <section class="box">
         <h1 class="box-title">Hours by Event</h1>
-        <p class="box-subtitle">{{ member_name }}</p>
-        {% if start_date or end_date %}
-          <p class="text-dark-gray">
-            {% if start_date %}From {{ start_date | format_short_date }}, {{ start_date[:4] }}{% endif %}
-            {% if end_date %}{{ 'to' if start_date else 'Up to' }} {{ end_date | format_short_date }}, {{ end_date[:4] }}{% endif %}
-          </p>
-        {% endif %}
+        <dl class="facts-box">
+          <div><dt>Member</dt><dd>{{ member_name }}</dd></div>
+          {% if start_date or end_date %}
+            <div>
+              <dt>Dates</dt>
+              <dd>
+                {% if start_date %}From {{ start_date | format_short_date }}, {{ start_date[:4] }}{% endif %}
+                {% if end_date %}{{ 'to' if start_date else 'Up to' }} {{ end_date | format_short_date }}, {{ end_date[:4] }}{% endif %}
+              </dd>
+            </div>
+          {% endif %}
+        </dl>
         <div class="status-counts">
           <span class="status-label status-green">{{ approved_hours | round(2) }} approved hours</span>
           <span class="status-label status-yellow">{{ pending_hours | round(2) }} pending hours</span>
@@ -40,7 +45,7 @@
               <tbody>
                 {% for event in attendance %}
                   <tr>
-                    <td><a href="/admin/events/{{ event.event_id }}">{{ event.event_title }}</a></td>
+                    <td>{{ event.event_title }}</td>
                     <td>{{ event.event_date | format_short_date }}, {{ event.event_date[:4] }}</td>
                     <td>{{ '—' if event.hours is none else event.hours | round(2) }}</td>
                     <td>

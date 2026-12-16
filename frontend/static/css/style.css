@@ -7,7 +7,7 @@
   --gray: #888888;
   --dark-gray: #555555;
   --yellow: #fcf880;
-  --green: #d3ffc6;
+  --green: #8fdb9c;
   --red: #f35b5b;
   --light-red: #f79b9b;
 }
@@ -44,29 +44,8 @@ input, textarea {
   font-size: 20px;
 }
 
-.subtext-bold {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.subtext {
-  font-size: 12px;
-}
-
-.caption {
-  font-size: 10px;
-}
-
-.label {
-  font-size: 9px;
-}
-
 .text-gray {
   color: var(--gray);
-}
-
-.text-dark-gray {
-  color: var(--dark-gray);
 }
 
 .text-red {
@@ -74,18 +53,6 @@ input, textarea {
 }
 
 .text-center {
-  text-align: center;
-}
-
-.header-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.page-title {
-  flex: 1;
-  margin: 0;
   text-align: center;
 }
 
@@ -105,27 +72,6 @@ input, textarea {
   transform: translateY(1px);
 }
 
-.button-shadow {
-  border: 1px solid rgb(0 0 0 / 0.1);
-  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-}
-
-.home-button {
-  height: 55px;
-}
-
-.square-button {
-  box-sizing: border-box;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-}
-
-.button-row {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-}
 .event-tabs {
   display: flex;
   justify-content: center;
@@ -151,25 +97,9 @@ input, textarea {
   font-weight: 700;
 }
 
-.create-event-button {
-  height: 48px;
-  border-radius: 20px;
-  font-size: 20px;
-  font-weight: 700;
-  margin-left: auto;
-  margin-right: auto;
-  display: flex;
-  justify-content: center;
-
-}
-
 .button-green {
   background: var(--green);
   color: var(--black);
-}
-
-.button-red {
-  background: var(--red);
 }
 
 .button-yellow {
@@ -179,125 +109,6 @@ input, textarea {
 
 .button-red {
   background: var(--light-red);
-}
-
-.event-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 21px;
-  padding: 12px 21px 21px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-  max-width: 900px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.event-card p {
-  margin: 0;
-}
-
-.event-card .post-actions {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
-  display: flex;
-  gap: 8px;
-}
-
-.event-card .post-actions .delete-post-button img {
-  width: 16px;
-  height: 16px;
-}
-
-.event-card .post-actions ~ .text-gray,
-.event-card .post-actions ~ .header-bold {
-  padding-right: 88px;
-}
-
-.member-row > td {
-  border-top: 1px solid #888888;
-}
-
-.members-table {
-  border-collapse: collapse;
-}
-
-.create-event-card {
-  -webkit-appearance: none;
-  appearance: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-  padding: 10px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-}
-
-.create-event-card input,
-.create-event-card textarea {
-  box-sizing: border-box;
-  width: 100%;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-}
-
-.create-event-card textarea {
-  height: 90px;
-  padding: 8px 10px;
-  resize: vertical;
-}
-
-.create-event-card-row {
-  display: flex;
-  gap: 11px;
-}
-
-.create-event-card-row > .create-event-card {
-  flex: 1;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.create-event-card input[type="date"] {
-  width: 100%;
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-  -webkit-appearance: none;
-  padding: 0.6em 0.75em;
-  appearance: none;
-}
-
-.create-event-card input[type="file"] {
-  height: auto;
-  padding: 8px 10px;
-}
-
-.create-event-header {
-  margin-bottom: 16px;
-}
-
-.display-name-input {
-  width: 100%;
-  max-width: 200px;
-  min-height: 16px;
-  box-sizing: border-box;
-  font-size: 12px;
-  padding:6px 8px;
-  border-radius: 10px;
-  border: 1px solid #888888
 }
 
 /* Shared navigation. */
@@ -348,38 +159,10 @@ input, textarea {
   .site-menu-toggle .bell-badge { display: none; }
 }
 
-/* Authentication screens */
 .content { max-width: 960px; margin: 32px auto; padding: 0 16px; }
-.auth-layout { max-width: 480px; }
-.auth-card p { line-height: 1.6; }
-.auth-note { color: var(--dark-gray); }
-.auth-card {
-  padding: 28px;
-  border: 1px solid rgb(0 0 0 / 0.1);
-  border-radius: 10px;
-  background: var(--white);
-}
-.welcome-logo { object-fit: contain; }
-.action-button { display: inline-block; padding: 12px 16px; border-radius: 10px; text-decoration: none; }
-.action-primary { background: #f5bf24; color: var(--black); }
-.action-secondary { border: 1px solid var(--gray); }
 .event-poster { display: block; max-width: 100%; max-height: 600px; object-fit: contain; margin: 0 auto;}
 .table-scroll { overflow-x: auto; }
 th, td { padding: 10px; text-align: left; vertical-align: top; }
-@media (max-width: 640px) {
-
-  /* Phone sizes. The Figma sizes (9-12px) are too small to read on a
-     phone, so bump the text in event cards and the buttons around them.
-     Desktop keeps the Figma sizes. */
-  .event-card .label { font-size: 14px; }
-  .event-card .caption { font-size: 13px; }
-  .event-card .subtext { font-size: 14px; }
-  .event-card .text-gray,
-  .event-card .text-dark-gray { font-size: 14px; }
-  .event-card .header-bold { font-size: 22px; }
-  .home-button { font-size: 16px; }
-  .event-card .code-input { font-size: 20px; height: 48px; }
-}
 
 .post-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 
@@ -439,8 +222,15 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
 .post-image-remove { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .post-image-remove input[type="checkbox"] { width: auto; height: auto; }
 
+/* The line sets the title and author apart from the post itself */
+.post-header { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgb(0 0 0 / 0.15); }
+.box .post-header p { margin: 4px 0 0; }
+
+.reaction-error:empty { display: none; }
 .reactions {
+  margin-top: 12px;
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -474,7 +264,8 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   display: flex;
   gap: 4px;
   padding: 6px;
-  border-radius: 10px;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 6px;
   background: var(--white);
 }
 
@@ -514,13 +305,7 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   background: var(--green);
 }
 
-.reactors-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  margin-left: auto;
-  font-size: 12px;
-}
+.reactors-link { margin-left: auto; }
 
 body:has(.board-dialog[open]) {
   overflow: hidden;
@@ -576,12 +361,10 @@ body:has(.board-dialog[open]) {
 
 .confirm-dialog-body { padding: 12px 16px 16px; }
 .confirm-dialog-body p { margin: 0 0 8px; overflow-wrap: anywhere; }
-.confirm-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.confirm-dialog-buttons .button { min-height: 44px; }
+.confirm-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 16px 16px; }
+.confirm-dialog-buttons .button { min-height: 44px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
 
-.post-actions .button,
-.board-dialog .button,
-.promote-member-button { cursor: pointer; }
+.board-dialog .button { cursor: pointer; }
 
 /* Location autocomplete */
 .location-field { position: relative; }
@@ -590,35 +373,18 @@ body:has(.board-dialog[open]) {
 .location-suggestions li { padding: 10px 12px; cursor: pointer; }
 .location-suggestions li:hover, .location-suggestions li.active { background: #f2f2f2; }
 
-/* Exact-spot pin picker */
-.pin-open { align-self: flex-start; margin-top: 8px; }
-.pin-status { color: #1a7f37; font-weight: bold; }
-.pin-help { font-size: 0.85em; color: #666; }
-.pin-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5);
-  display: flex; align-items: center; justify-content: center; padding: 12px; }
-.pin-modal[hidden] { display: none; }
-.pin-modal-box { background: #fff; border-radius: 12px; padding: 12px; width: 100%; max-width: 640px; }
-.pin-modal-title { margin: 0 0 8px; }
-.pin-modal-title span { color: #666; font-size: 0.9em; }
-.pin-map { height: min(60vh, 460px); border-radius: 8px; }
-.pin-modal-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.pin-modal-buttons .button:disabled { opacity: .5; }
-body.modal-open { overflow: hidden; }
+/* Exact-spot map pop-up on the event form */
+.pin-dialog { max-height: 90vh; }
+.pin-map { height: min(40vh, 320px); border-radius: 6px; isolation: isolate; }
+.pin-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pin-buttons .button { flex: 1 1 auto; padding: 0 6px; } /* all three fit in one row on a phone */
+.pin-buttons .button:disabled { opacity: 0.5; }
 
-.pin-search { position: relative; margin-bottom: 8px; }
-.pin-search input { width: 100%; box-sizing: border-box; }
-.pin-map { isolation: isolate; }
-
-/* manage members page, grouped by status */
-.member-group { margin-top: 24px; }
-.member-group > summary { cursor: pointer; list-style: none; }
-.member-group > summary::-webkit-details-marker { display: none; }
-.member-group-title { display: inline; font-size: 1.25rem; }
-.member-group-title::before { content: "\25B8\00a0"; }
-.member-group[open] > summary .member-group-title::before { content: "\25BE\00a0"; }
-.member-search { max-width: 360px; margin-top: 12px; }
-.member-group .members-table { width: 100%; max-width: 760px; }
-.member-group .members-table th:nth-child(2), .member-group .members-table td:nth-child(2) { width: 9em; }
+/* Manage Members */
+.member-group > summary { cursor: pointer; }
+.member-group .box-title { display: inline; }
+.row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.row-buttons form { display: contents; }
 
 /* Notifications: bell in the header, rows on /notifications, "New" strip on the events page */
 .bell { position: relative; padding: 0 12px; }
@@ -663,42 +429,14 @@ body.modal-open { overflow: hidden; }
   .notification-when { font-size: 13px; }
 }
 
-/* Phone layout for the admin dashboard and Manage Members. */
+/* Phone layout for tabs. */
 @media (max-width: 640px) {
   .content { margin: 20px auto; }
-
-  /* dashboard: stack the three big buttons full width */
-  .button-row { flex-direction: column; gap: 12px; padding: 0 16px; }
-  .home-button { width: 100%; box-sizing: border-box; }
 
   /* tabs share the row evenly and wrap their text instead of overflowing */
   .event-tabs { margin: 0 0 20px; padding: 0 16px; }
   .event-tab { flex: 1 1 0; display: flex; align-items: center; justify-content: center;
     padding: 10px 6px; text-align: center; font-size: 13px; }
-
-  /* members: one card per person instead of a sideways-scrolling table */
-  .member-group .table-scroll { overflow-x: visible; }
-  .member-group .members-table { max-width: none; }
-  .members-table, .members-table tbody, .members-table tr, .members-table td { display: block; }
-  .members-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .member-group .members-table td:nth-child(2) { width: auto; }
-  .members-table .member-row {
-    margin-top: 12px; padding: 4px 0;
-    border: 1px solid rgb(0 0 0 / 0.1); border-radius: 10px;
-    background: var(--white); box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25);
-  }
-  .member-row > td { border-top: none; padding: 6px 14px; }
-  .member-identity, .member-row td:first-child { overflow-wrap: anywhere; }
-  .member-row td:nth-child(2)::before { content: "Status: "; color: var(--dark-gray); }
-  .member-row td:nth-child(3) { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
-  .member-row td:nth-child(3) form { display: contents; }
-  .member-row td:nth-child(3) .button { flex: 1 1 130px; min-height: 44px; padding: 8px 12px; text-align: center; }
-}
-
-/* Manage Members: a little gap between the action buttons on desktop. */
-@media (min-width: 641px) {
-  .members-table td:nth-child(3) form { margin-bottom: 8px; }
-  .members-table td:nth-child(3) form .button + .button { margin-left: 8px; }
 }
 
 /* Shared page layout: one column of white boxes. Registered Events is the reference. */
@@ -708,12 +446,17 @@ body.modal-open { overflow: hidden; }
   margin-bottom: 16px; padding: 16px;
   border: 1px solid rgb(0 0 0 / 0.15); border-radius: 6px; background: var(--white);
 }
-.box p { margin: 8px 0; }
+.box p { margin: 8px 0; overflow-wrap: anywhere; }
 .box-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.page-heading { margin-bottom: 16px; }
+.page-heading .button { white-space: nowrap; }
 .box-title { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px titles inside */
+.event-details h1.box-title { font-size: 18px; }
+.section-title { margin: 0; }
 .box-facts { color: var(--dark-gray); font-size: 13px; }
 .box-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.box .button {
+.box .button, .page-heading .button {
   min-height: 40px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px;
   font-size: 14px; cursor: pointer;
 }
@@ -727,13 +470,15 @@ body.modal-open { overflow: hidden; }
 .status-yellow { background: var(--yellow); }
 .status-red { background: var(--light-red); }
 .status-counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-.box .box-subtitle { margin-top: 12px; font-weight: 700; }
 
 .record-table { width: 100%; margin-top: 12px; border-collapse: collapse; }
 .record-table th { background: #eeeeee; }
 .record-table td { border-top: 1px solid rgb(0 0 0 / 0.15); overflow-wrap: anywhere; }
 .record-table td:last-child:has(.button) { text-align: right; }
 .table-scroll .record-table { min-width: 560px; margin-top: 0; }
+/* Keeps View Hours in view while the other columns scroll on a phone */
+.members-hours-table th:last-child, .members-hours-table td:last-child { position: sticky; right: 0; background-clip: padding-box; }
+.members-hours-table td:last-child { background-color: var(--white); }
 .table-scroll .review-table { min-width: 760px; }
 .record-table .button { white-space: nowrap; }
 .record-table td:has(form) { white-space: nowrap; } /* keeps Approve and Edit side by side */
@@ -748,8 +493,9 @@ body.modal-open { overflow: hidden; }
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
   margin: 12px 0; padding: 12px; border-radius: 6px; background: #f3f3f3;
 }
+.profile-facts { grid-template-columns: 1fr; } /* gives long emails the full width */
 .facts-box dt { color: var(--dark-gray); font-size: 12px; }
-.facts-box dd { margin: 4px 0 0; font-weight: 700; }
+.facts-box dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 
 /* Events listed inside one box on the admin dashboard */
 .event-row { margin-top: 16px; padding: 16px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
@@ -763,13 +509,14 @@ body.modal-open { overflow: hidden; }
 .event-codes { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; }
 .event-codes dd { font-size: 18px; }
 @media (max-width: 700px) {
+  .event-row { padding: 12px; }
   .event-facts { grid-template-columns: 1fr 1fr; }
   .codes-box { flex-direction: column; align-items: stretch; }
 }
 
 /* Full-width buttons in the admin pop-ups */
 .stacked-buttons { display: grid; gap: 8px; margin-top: 16px; }
-.stacked-buttons .button { min-height: 44px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
+.stacked-buttons .button, .pin-buttons .button { min-height: 44px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px; }
 .button-reject { color: var(--red); }
 .box .event-tabs { margin-top: 12px; }
 
@@ -786,58 +533,29 @@ body.modal-open { overflow: hidden; }
   .box .box-buttons { flex-direction: column; }
 }
 
+.box .post-buttons { flex-direction: row; } /* Edit and Delete fit side by side on a phone */
+
 /* Form fields for the label above a full-width input */
-.form-field { display: block; margin-top: 12px; }
-.form-field input {
+.form-field { display: block; margin-top: 12px; font-weight: 700; }
+.form-field input, .form-field textarea, .form-field .location-suggestions { font-weight: 400; }
+.form-field input, .form-field textarea {
   display: block; box-sizing: border-box; width: 100%; height: 44px; margin-top: 6px; padding: 0 12px;
   border: 1px solid var(--gray); border-radius: 6px; background: var(--white);
   font-size: 16px;
 }
-/* Two dates side by side; they stack if the year would be cut off */
+.form-field input[hidden] { display: none; }
+.form-field textarea { height: 100px; padding: 10px 12px; resize: vertical; }
+.form-field input[type="file"] { height: auto; padding: 10px 12px; }
+.form-box { box-sizing: border-box; max-width: 600px; margin-left: auto; margin-right: auto; }
+.form-box .form-field { margin-top: 16px; }
+.form-box .text-red:empty { display: none; }
+.form-box .event-poster { max-height: 200px; margin: 12px 0; }
+/* Roomier spacing for the first page people see */
+.welcome-box { padding: 28px; }
+.welcome-box .box-title { margin: 20px 0; }
+.welcome-box p { margin: 16px 0; line-height: 1.6; }
+.welcome-box .box-buttons { margin: 20px 0; }
+.form-submit { width: 100%; margin-top: 12px; }
+/* Two dates or times side by side; they stack if the year would be cut off */
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); column-gap: 8px; }
 .form-row input { padding: 0 6px; }
-  .event-map .button-row,
-  #rsvp-form.button-row { flex-direction: row; gap: 12px; }
-  .event-map .button-row .button,
-  #rsvp-form .rsvp-button { flex: 1 1 0; }
-}
-
-/* My Hours page: keep everything in one centered column on laptop */
-.hours-page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 0 16px 32px;
-  box-sizing: border-box;
-}
-.hours-page .green-card {
-  width: 100%;
-  max-width: 400px;
-  height: auto;
-  min-height: 68px;
-  padding: 12px 16px;
-  box-sizing: border-box;
-  margin-bottom: 24px;
-}
-.hours-page .create-event-card-row { margin-bottom: 4px; }
-.hours-page .hours-section-title { margin: 28px 0 12px; }
-.hours-page .event-card { max-width: none; }
-.hours-page .button-center { margin: 20px auto 0; }
-
-/* Regenerate-codes confirmation modal */
-.regen-open { position: relative; z-index: 2; align-self: flex-start; margin-top: 4px; padding: 0 20px; height: 52px; line-height: 52px; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; }
-.confirm-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5);
-  display: flex; align-items: center; justify-content: center; padding: 12px; }
-.confirm-modal[hidden] { display: none; }
-.confirm-modal-box { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; }
-.confirm-modal-box h2 { margin: 0 0 8px; }
-.confirm-modal-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.confirm-modal-buttons .button { flex: 1 1 140px; height: 38px; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid rgb(0 0 0 / 0.1); cursor: pointer; font: inherit; font-size: 14px; padding: 0 10px; }
-
-/* Hours table: keep scrollable on mobile instead of card layout */
-@media (max-width: 640px) {
-  .table-scroll:has(.hours-table) {
-    overflow-x: auto !important;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-  }
-}

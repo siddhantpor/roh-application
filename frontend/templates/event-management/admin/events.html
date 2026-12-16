@@ -52,11 +52,11 @@
             </div>
             <div class="box-buttons">
               {% if tab != 'upcoming' %}
-                <a href="/admin/events/{{ event.event_id }}/hours" class="button {{ 'button-yellow' if tab == 'pending' }}">Review Hours</a>
+                <a href="/admin/events/{{ event.event_id }}/hours" class="button button-yellow">Review Hours</a>
               {% endif %}
               <a href="/admin/events/{{ event.event_id }}" class="button">View Details</a>
               {% if tab == 'upcoming' %}
-                <a href="/admin/events/{{ event.event_id }}/edit" class="button">Edit Event</a>
+                <a href="/admin/events/{{ event.event_id }}/edit" class="button button-yellow">Edit Event</a>
               {% endif %}
             </div>
           </article>

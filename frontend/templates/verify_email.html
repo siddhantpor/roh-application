@@ -8,13 +8,17 @@
 </head>
 <body>
   {% include 'header.html' %}
-  <main class="content auth-layout auth-card">
-    <h1>Check your email</h1>
-    <p>We sent a verification link to <strong>{{ email }}</strong>. Open the link to verify your email address.</p>
-    <p>After verifying, choose <strong>Continue to Rays of Hope</strong> to continue setting up your account. You can also log in from this page.</p>
-    <a href="{{ url_for('login') }}" class="button button-shadow button-yellow">Log in</a>
-    <a href="{{ url_for('start_over') }}" class="button button-shadow button-yellow">Start over</a>
-    <p class="text-dark-gray">Can't find the email? Check your spam folder.</p>
+  <main class="page-column">
+    <section class="box form-box">
+      <h1 class="box-title">Check your email</h1>
+      <p>We sent a verification link to <strong>{{ email }}</strong>. Open the link to verify your email address.</p>
+      <p>After verifying, choose <strong>Continue to Rays of Hope</strong> to continue setting up your account. You can also log in from this page.</p>
+      <div class="box-buttons">
+        <a class="button button-yellow" href="{{ url_for('login') }}">Log in</a>
+        <a class="button" href="{{ url_for('start_over') }}">Start over</a>
+      </div>
+      <p class="box-facts">Can't find the email? Check your spam folder.</p>
+    </section>
   </main>
   {% include 'footer.html' %}
 </body>
