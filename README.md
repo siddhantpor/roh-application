@@ -73,12 +73,7 @@ Install the development dependencies from the repository root. The following com
 
 ```bash
 python -m pip install -r requirements-dev.txt
-(
-  cd backend/tests
-  python -m unittest test_communityboard test_myprofile testcheckin \
-    testcommunityboardimages testeventposters testimageuploads \
-    testmanagemembers testvolunteerhours
-)
+python -m unittest discover -s backend/tests
 ```
 
 ## Future work
