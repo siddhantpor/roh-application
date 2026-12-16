@@ -23,6 +23,7 @@ def init(app):
     app.add_url_rule('/signup', view_func=signup)
     app.add_url_rule('/callback', view_func=callback)
     app.add_url_rule('/logout', view_func=logout, methods=['POST'])
+    app.add_url_rule('/start-over', view_func=start_over)
     app.add_url_rule('/membership', view_func=membership)
     app.add_url_rule('/loggedout', view_func=loggedout)
     app.add_url_rule('/my-profile', view_func=my_profile, methods=['GET', 'POST'])
@@ -105,6 +106,15 @@ def logout():
     }))
 
 
+def start_over():
+    """Clear session, logout of Auth0, and go home."""
+    flask.session.clear()
+    return flask.redirect(f"https://{flask.current_app.config['AUTH0_DOMAIN']}/v2/logout?" + urlencode({
+        'returnTo': flask.url_for('loggedout', _external=True, redirect_to='index'),
+        'client_id': flask.current_app.config['AUTH0_CLIENT_ID'],
+    }))
+
+
 def membership():
     """Show users without access whether they are waiting or not approved."""
     authenticate()
@@ -116,6 +126,9 @@ def membership():
 
 def loggedout():
     """Show the page Auth0 returns to after logging out."""
+    redirect_to = flask.request.args.get('redirect_to')
+    if redirect_to:
+        return flask.redirect(flask.url_for(redirect_to))
     return flask.render_template('loggedout.html')
 
 
