@@ -292,7 +292,7 @@ def handle_admin_edit_hours(event_id, user_id):
     database.update_attendance(user_id, event_id,
         checkin_time, checkout_time, True)
     notifications.hours_reviewed(user_id, event, True,
-        _hours_between(checkin_time, checkout_time))
+        database.hours_between(checkin_time, checkout_time))
     msg = f'Saved and approved {record["display_name"]}'
     return flask.redirect(
         flask.url_for('admin_hours', event_id=event_id, msg=msg))
@@ -381,17 +381,6 @@ def _now_utc():
     """Return the current UTC time as text, e.g. '2026-11-07T14:02:00'."""
     now = datetime.datetime.now(datetime.timezone.utc)
     return now.replace(microsecond=0, tzinfo=None).isoformat()
-
-
-def _hours_between(utc_a, utc_b):
-    """Same rule as database._hours_between."""
-    if utc_a is None or utc_b is None:
-        return None
-    seconds = (datetime.datetime.fromisoformat(utc_b)
-        - datetime.datetime.fromisoformat(utc_a)).total_seconds()
-    if seconds < 0:
-        return None
-    return round(seconds / 3600, 2)
 
 
 def _to_local_datetime(utc_text):
