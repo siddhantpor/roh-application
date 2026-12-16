@@ -1,13 +1,43 @@
-{# Event details shown on both the admin and member event pages. #}
-{% if event.graphic_link %}
-  <img class="event-poster" src="{{ event.graphic_link }}" alt="Poster for {{ event.event_title }}">
-{% endif %}
+{# The event details box on both the admin and member event pages.
+   Each page sets `buttons` before including this. #}
+{# Use the exact map pin if there is one, otherwise the location text. #}
+{% set has_pin = event.event_lat is number and event.event_lng is number %}
+{% set place = ('%.6f,%.6f' % (event.event_lat, event.event_lng)) if has_pin else (event.event_locat | urlencode) %}
+<section class="box event-details">
+  <div class="{{ 'event-columns' if event.graphic_link }}">
+    {% if event.graphic_link %}
+      <img class="event-poster" src="{{ event.graphic_link }}" alt="Poster for {{ event.event_title }}">
+    {% endif %}
+    <div>
+      <div class="box-heading">
+        <h1 class="box-title">{{ event.event_title }}</h1>
+        {% if rsvp is true %}
+          <span class="status-label status-green">Attending</span>
+        {% elif rsvp is false %}
+          <span class="status-label">Not Attending</span>
+        {% endif %}
+      </div>
 
-<h1 class="header-bold text-center">{{ event.event_title }}</h1>
-<p class="text-gray text-center">{{ event.event_date | format_date }}, {{ event.start_time | format_time }}-{{ event.end_time | format_time }}</p>
-<p class="subtext text-dark-gray text-center"><img src="/static/images/map.svg" alt="" class="icon-map">{{ event.event_locat }} · {{ event.attending }} {{ 'Member' if event.attending == 1 else 'Members' }} Attending</p>
+      <dl class="facts-box">
+        <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}</dd></div>
+        <div><dt>Time</dt><dd>{{ event.start_time | format_time }} - {{ event.end_time | format_time }}</dd></div>
+        <div><dt>Location</dt><dd>{{ event.event_locat }}</dd></div>
+        <div><dt>Attending</dt><dd>{{ event.attending }}</dd></div>
+      </dl>
 
-{% include 'event-management/map.html' %}
+      <div class="box-buttons">
+        {{ buttons }}
+        <a class="button" target="_blank" rel="noopener"
+          href="https://www.google.com/maps/dir/?api=1&amp;destination={{ place }}">Get Directions</a>
+      </div>
 
-<p class="text-center"><strong>About</strong></p>
-<p class="text-center">{{ event.event_descrip }}</p>
+      {% if event.event_descrip %}
+        <h2 class="box-title">About</h2>
+        <p>{{ event.event_descrip }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <iframe class="event-map" title="Map of {{ event.event_locat }}" loading="lazy" referrerpolicy="no-referrer"
+    src="https://www.google.com/maps?q={{ place }}&amp;output=embed"></iframe>
+</section>

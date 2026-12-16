@@ -215,20 +215,26 @@ def admin_member_hours(user_id):
     member = database.get_account(user_id)
     if member is None or member['is_admin']:
         flask.abort(404)
-    start_date, end_date, search = _read_hours_filters()
+    start_date, end_date, _ = _read_hours_filters()
     errors = _validate_date_filters(start_date, end_date)
     if errors:
         flask.abort(400, ' '.join(errors.values()))
+    # Turn a date typed in the URL like 2026-1-5 into 2026-01-05 for the template
+    start_date, end_date = [
+        datetime.datetime.strptime(date, '%Y-%m-%d').date().isoformat() if date else None
+        for date in (start_date, end_date)]
+
     attendance = database.get_admin_hours(start_date, end_date, user_id)
+    for record in attendance:
+        record['checkin_input'] = checkin.to_local(record['checkin_time'])
+        record['checkout_input'] = checkin.to_local(record['checkout_time'])
     approved_hours = sum(record['hours'] or 0 for record in attendance
                          if record['approved'])
     pending_hours = sum(record['hours'] or 0 for record in attendance
                         if not record['approved'])
-    missing_checkouts = sum(record['checkout_time'] is None for record in attendance)
     return flask.render_template('hours/admin_member_hours.html',
         member=member, attendance=attendance, approved_hours=approved_hours,
-        pending_hours=pending_hours, missing_checkouts=missing_checkouts,
-        start_date=start_date, end_date=end_date, search=search)
+        pending_hours=pending_hours, start_date=start_date, end_date=end_date)
 
 
 def _render_event_form(event, values, errors):
@@ -430,14 +436,18 @@ def admin_event_detail(event_id):
 def admin_attendees(event_id):
     """List volunteers and whether they are attending an event."""
     auth.authenticate_admin()
-    if database.get_event(event_id) is None:
+    event = database.get_event(event_id)
+    if event is None:
         flask.abort(404)
     rsvps = database.get_event_rsvps(event_id)
     statuses = [rsvp['status'] for rsvp in rsvps]
-    return flask.render_template('event-management/admin/attendees.html', members=rsvps,
+    order = ['Attending', 'Not Attending', 'No Response']
+    rsvps.sort(key=lambda rsvp: order.index(rsvp['status']))
+    return flask.render_template('event-management/admin/attendees.html',
+                                 event=event, members=rsvps,
                                  attending=statuses.count('Attending'),
-                                 pending=statuses.count('Pending'),
-                                 not_attending=statuses.count('Not Attending'))
+                                 not_attending=statuses.count('Not Attending'),
+                                 no_response=statuses.count('No Response'))
 
 
 @app.route('/admin/members')
@@ -520,31 +530,53 @@ def promote_member(user_id):
 
 @app.route('/member/events')
 def member_events():
-    """List upcoming events the member signed up for, or all the others."""
+    """List the member's registered events, or all the others from today on.
+
+    Past events stay registered while a check-out is missing or hours await approval.
+    Once the hours are approved, the event only shows in My Hours.
+    """
     auth.authenticate_member()
     notifications.mark_seen_from_query()
     user_id = auth.get_user()['user_id']
     rsvps = database.get_rsvps_for_user(user_id)
     attendance = database.get_attendance_for_user(user_id)
 
-    registered_events, other_events = [], []
-    for event in database.get_events(start_date=utils.today()):
+    today = utils.today()
+    missing_checkouts, waiting_approval = [], []
+    todays_events, later_events, other_events = [], [], []
+    for event in database.get_events():
         event['rsvp'] = rsvps.get(event['event_id'])
         event['checkin'] = checkin.card_state(attendance.get(event['event_id'], {}))
-        if event['rsvp'] is True:
-            registered_events.append(event)
-        else:
+        if event['checkin'].get('approved'):
+            continue
+        # After checking in, an event stays registered even if the RSVP changes,
+        # so the member can still find the check-out form.
+        checked_in = event['checkin']['state'] != 'not_checked_in'
+        if event['event_date'] < today.isoformat():
+            if event['checkin']['state'] == 'checked_in':
+                event['ended'] = True
+                missing_checkouts.append(event)
+            elif event['checkin']['state'] == 'checked_out':
+                waiting_approval.append(event)
+        elif not event['rsvp'] and not checked_in:
             other_events.append(event)
+        elif event['event_date'] == today.isoformat():
+            event['ended'] = _has_ended(event)
+            todays_events.append(event)
+        else:
+            later_events.append(event)
 
     tab = flask.request.args.get('tab', 'registered')
     if tab not in ('registered', 'other'):
         tab = 'registered'
-    shown_events = registered_events if tab == 'registered' else other_events
 
     msg = flask.request.args.get('msg', '')
     msg_event_id = flask.request.args.get('msg_event_id', type=int)
     return flask.render_template('event-management/member/events.html',
-                                 events=shown_events, tab=tab,
+                                 missing_checkouts=missing_checkouts,
+                                 waiting_approval=waiting_approval,
+                                 todays_events=todays_events, later_events=later_events,
+                                 other_events=other_events, tab=tab,
                                  msg=msg, msg_event_id=msg_event_id)
 
 
@@ -562,13 +594,20 @@ def member_event_detail(event_id):
 
 @app.route('/member/events/<int:event_id>/rsvp', methods=['POST'])
 def member_rsvp(event_id):
-    """Save a member's yes or no RSVP."""
+    """Save a member's yes or no RSVP, or clear it so they are pending again."""
     auth.authenticate_member()
+    answer = flask.request.form.get('rsvp')
+    if answer not in ('yes', 'no', 'clear'):
+        flask.abort(400, 'Choose a valid RSVP answer.')
     if database.get_event(event_id) is None:
         flask.abort(404)
-    accepted = flask.request.form.get('rsvp') == 'yes'
-    time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-    database.add_rsvp(auth.get_user()['user_id'], event_id, accepted, time)
+
+    user_id = auth.get_user()['user_id']
+    if answer == 'clear':
+        database.clear_rsvp(user_id, event_id)
+    else:
+        time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        database.add_rsvp(user_id, event_id, answer == 'yes', time)
     return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
 
 
@@ -584,16 +623,16 @@ def _read_member_dates():
 
 @app.route('/member/hours')
 def member_hours():
-    """Show a member's approved hours, as JSON when the date filter changes."""
+    """Show a member's approved hours for the chosen dates."""
     auth.authenticate_member()
     notifications.mark_seen_from_query()
     start_date, end_date = _read_member_dates()
     attendance = database.get_hours(auth.get_user()['user_id'], start_date, end_date)
     total_hours = sum(event['hours'] or 0 for event in attendance)
-    if flask.request.args.get('ajax') == '1':
-        return flask.jsonify(hours=total_hours, events=len(attendance), attendance=attendance)
     return flask.render_template('hours/members_hours.html', hours=total_hours,
-                                 events=len(attendance), member_attendance=attendance)
+                                 attendance=attendance,
+                                 start_date=flask.request.args.get('start_date', ''),
+                                 end_date=flask.request.args.get('end_date', ''))
 
 
 @app.route('/member/hours/pdf')

@@ -1,130 +1,108 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <title>Events · Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
-    <title>Rays of Hope</title>
     <link rel="stylesheet" href="/static/css/style.css">
   </head>
   <body>
     {% include 'header.html' %}
-    <h1 class="header text-center">Hello {{ current_user.display_name }}!</h1>
 
-    {% include 'notifications/_strip.html' %}
+    <main class="page-column">
+      {% include 'notifications/_strip.html' %}
 
-    <div class="button-row">
-      <a href="/admin/events/create" class="button button-shadow home-button">Create an Event</a>
-      <a href="/admin/members" class="button button-shadow home-button">Manage Members</a>
-      <a href="/admin/hours" class="button button-shadow home-button">Volunteer Hours</a>
-    </div>
+      <section class="box">
+        <div class="box-heading">
+          <h1 class="box-title">Events</h1>
+          <a href="/admin/events/create" class="button button-green">Create Event</a>
+        </div>
 
-    <p class="section-pill">Events</p>
+        <nav class="event-tabs" aria-label="Event lists">
+          <a href="/admin/events?tab=upcoming"
+            class="event-tab {{ 'active' if tab == 'upcoming' }}"
+            {% if tab == 'upcoming' %}aria-current="page"{% endif %}>Current &amp; Upcoming</a>
+          <a href="/admin/events?tab=past"
+            class="event-tab {{ 'active' if tab == 'past' }}"
+            {% if tab == 'past' %}aria-current="page"{% endif %}>Past</a>
+          <a href="/admin/events?tab=pending"
+            class="event-tab {{ 'active' if tab == 'pending' }}"
+            {% if tab == 'pending' %}aria-current="page"{% endif %}>Pending Hours Approval</a>
+        </nav>
 
-    <nav class="event-tabs"  role="tablist" aria-label="Event lists">
-      <a
-        href="/admin/events?tab=upcoming"
-        class="event-tab tab-shadow {{ 'active' if tab == 'upcoming' else '' }}"
-        role="tab"
-        {% if tab == 'upcoming' %}aria-current="page"{% endif %}
-      >Current &amp; Upcoming</a>
-
-      <a
-        href="/admin/events?tab=past"
-        class="event-tab tab-shadow {{ 'active' if tab == 'past' else '' }}"
-        role="tab"
-        {% if tab == 'past' %}aria-current="page"{% endif %}
-      >Past</a>
-
-      <a
-        href="/admin/events?tab=pending"
-        class="event-tab tab-shadow {{ 'active' if tab == 'pending' else '' }}"
-        role="tab"
-        {% if tab == 'pending' %}aria-current="page"{% endif %}
-      >Pending Hours Approval</a>
-</nav>
-    
-    <br>
-
-    {% for event in admin_events %}
-      <div class="event-card">
-        {% if tab == 'upcoming' %}
-          <a href="/admin/events/{{ event.event_id }}/edit" class="button square-button button-green edit-button"><img src="/static/images/edit.svg"></a>
+        {% for event in admin_events %}
+          <article class="event-row">
+            <h2 class="box-title">{{ event.event_title }}</h2>
+            <dl class="event-facts">
+              <div><dt>Date</dt><dd>{{ event.event_date | format_short_date }}{{ ', ' ~ event.event_date[:4] if tab != 'upcoming' }}</dd></div>
+              <div><dt>Time</dt><dd>{{ event.start_time | format_time }} - {{ event.end_time | format_time }}</dd></div>
+              <div><dt>Location</dt><dd>{{ event.event_locat }}</dd></div>
+              <div><dt>Attending</dt><dd>{{ event.attending }}</dd></div>
+            </dl>
+            <div class="codes-box">
+              <dl class="event-codes">
+                <div><dt>Check-in code</dt><dd>{{ event.checkin_code }}</dd></div>
+                <div><dt>Check-out code</dt><dd>{{ event.checkout_code }}</dd></div>
+              </dl>
+              {% if tab == 'upcoming' %}
+                <button type="button" class="button button-red regenerate-button"
+                  data-event-id="{{ event.event_id }}"
+                  data-event-title="{{ event.event_title }}">Regenerate Codes</button>
+              {% endif %}
+            </div>
+            <div class="box-buttons">
+              {% if tab != 'upcoming' %}
+                <a href="/admin/events/{{ event.event_id }}/hours" class="button {{ 'button-yellow' if tab == 'pending' }}">Review Hours</a>
+              {% endif %}
+              <a href="/admin/events/{{ event.event_id }}" class="button">View Details</a>
+              {% if tab == 'upcoming' %}
+                <a href="/admin/events/{{ event.event_id }}/edit" class="button">Edit Event</a>
+              {% endif %}
+            </div>
+          </article>
         {% else %}
-          <a href="/admin/events/{{ event.event_id }}/hours" class="button event-card-button button-yellow">Review Hours</a>
-        {% endif %}
-        <!-- TODO: Button to lock/unlock codes. -->
-        <p class="text-gray">{{event.event_date | format_date}}, {{event.start_time | format_time}}-{{event.end_time | format_time}}</p>
-        <p class="header-bold">
-          <a href="/admin/events/{{ event.event_id }}" class="card-link">{{ event.event_title }}</a>
-        </p>
-        <p class="subtext text-dark-gray"><img src="/static/images/map.svg" alt="" class="icon-map">{{event.event_locat}} · {{event.attending}} {{'Member' if event.attending == 1 else 'Members'}} Attending</p>
-        <div class="code-card">
-          <p class="label">Private Check-in Code</p>
-          <p class="code">{{event.checkin_code}}</p>
-        </div>
-        <div class="code-card">
-          <p class="label">Private Check-out Code</p>
-          <p class="code">{{event.checkout_code}}</p>
-        </div>
-        {% if tab == 'upcoming' %}
-          <button type="button" class="button button-yellow regen-open"
-            data-event-id="{{ event.event_id }}"
-            data-event-title="{{ event.event_title }}">Regenerate Codes</button>
-        {% endif %}
-      </div>
-    {% else %}
-      {% if tab == 'pending' %}
-        <p class="text-gray text-center">No events awaiting hours approval. (Check-outs from an event show here once the event has ended.)</p>
-      {% elif tab == 'past' %}
-        <p class="text-gray text-center">No past events.</p>
-      {% else %}
-        <p class="text-gray text-center">No current or upcoming events.</p>
-      {% endif %}
-    {% endfor %}
+          {% if tab == 'pending' %}
+            <p>No events awaiting hours approval. (Check-outs from an event show here once the event has ended.)</p>
+          {% elif tab == 'past' %}
+            <p>No past events.</p>
+          {% else %}
+            <p>No current or upcoming events.</p>
+          {% endif %}
+        {% endfor %}
+      </section>
+    </main>
 
-    <div class="confirm-modal" id="regen-modal" role="dialog" aria-modal="true"
-         aria-labelledby="regen-title" hidden>
-      <div class="confirm-modal-box">
-        <h2 id="regen-title" class="header-bold">Regenerate which code?</h2>
-        <p>For <strong id="regen-event-title"></strong>. The old code stops
-          working immediately. Members who already checked in are not affected.</p>
-        <form id="regen-form" method="post">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div class="confirm-modal-buttons">
-            <button type="submit" name="which" value="checkin" class="button button-red">Regenerate check-in code</button>
-            <button type="submit" name="which" value="checkout" class="button button-red">Regenerate check-out code</button>
-            <button type="button" class="button button-yellow" id="regen-cancel">Cancel</button>
-          </div>
-        </form>
+    <dialog class="board-dialog" id="regenerate-dialog" aria-labelledby="regenerate-title">
+      <div class="board-dialog-header">
+        <p class="header-bold" id="regenerate-title">Regenerate which code?</p>
       </div>
-    </div>
+      <form method="post" id="regenerate-form" class="confirm-dialog-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p>For <strong id="regenerate-event"></strong>. The old code stops working immediately.
+          Members who already checked in are not affected.</p>
+        <div class="stacked-buttons">
+          <button type="submit" name="which" value="checkin" class="button button-red">Regenerate Check-in Code</button>
+          <button type="submit" name="which" value="checkout" class="button button-red">Regenerate Check-out Code</button>
+          <button type="submit" formmethod="dialog" autofocus class="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
     <script>
-      (function () {
-        var modal = document.getElementById('regen-modal');
-        var form = document.getElementById('regen-form');
-        var cancel = document.getElementById('regen-cancel');
-        var lastOpener = null;
-        function close() {
-          modal.hidden = true;
-          document.body.classList.remove('modal-open');
-          if (lastOpener) lastOpener.focus();
-        }
-        document.querySelectorAll('.regen-open').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            lastOpener = btn;
-            form.action = '/admin/events/' + btn.dataset.eventId + '/handlecodes';
-            document.getElementById('regen-event-title').textContent = btn.dataset.eventTitle;
-            modal.hidden = false;
-            document.body.classList.add('modal-open');
-            cancel.focus();  // safe default: Enter/Space cancels
-          });
+      const dialog = document.querySelector('#regenerate-dialog');
+
+      document.querySelectorAll('.regenerate-button').forEach(button => {
+        button.addEventListener('click', () => {
+          document.querySelector('#regenerate-form').action = `/admin/events/${button.dataset.eventId}/handlecodes`;
+          document.querySelector('#regenerate-event').textContent = button.dataset.eventTitle;
+          dialog.showModal();
         });
-        cancel.addEventListener('click', close);
-        modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape' && !modal.hidden) close();
-        });
-      })();
+      });
+
+      // Clicking outside the box closes it
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close();
+      });
     </script>
 
     {% include 'footer.html' %}

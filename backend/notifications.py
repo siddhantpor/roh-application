@@ -183,7 +183,7 @@ def event_updated(event):
 def hours_reviewed(user_id, event, approved, hours=None):
     if approved:
         title = 'Hours approved: ' + event['event_title']
-        body = '' if hours is None else str(hours) + ' hours added to your total.'
+        body = '' if hours is None else 'Your approved hours for this event: ' + str(hours)
     else:
         title = 'Hours not approved: ' + event['event_title']
         body = 'Contact an admin if you think this is a mistake.'

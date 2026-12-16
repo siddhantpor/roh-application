@@ -81,8 +81,10 @@ class MockDatabase:
                 continue
             records.append({'user_id': uid, 'display_name': user['display_name'],
                             'email': user['email'], 'event_id': event_id,
-                            'checkout_time': checkout, 'event_title': event['event_title'],
+                            'checkin_time': checkin, 'checkout_time': checkout,
+                            'event_title': event['event_title'],
                             'event_date': event['event_date'],
+                            'start_time': event['start_time'], 'end_time': event['end_time'],
                             'approved': approved and checkout is not None,
                             'hours': database.hours_between(checkin, checkout)})
         return sorted(records, key=lambda r: r['event_date'], reverse=True)
@@ -163,6 +165,13 @@ class TestVolunteerHours(unittest.TestCase):
     def names(self, html):
         return list(self.rows(html))
 
+    def detail_rows(self, html):
+        # [(event, date, hours, status, button)] with the tags removed
+        body = re.search(r'<tbody>(.*?)</tbody>', html, re.S).group(1)
+        return [tuple(re.sub(r'<[^>]*>', '', cell).strip()
+                      for cell in re.findall(r'<td>(.*?)</td>', row, re.S))
+                for row in re.findall(r'<tr>(.*?)</tr>', body, re.S)]
+
     def detail_page(self, user_id, **args):
         response = self.client.get(f'/admin/hours/{user_id}', query_string=args)
         self.assertEqual(response.status_code, 200)
@@ -226,14 +235,13 @@ class TestVolunteerHours(unittest.TestCase):
     def test_date_filters(self):
         html = self.hours_page(start_date='2026-11-10', end_date='2026-12-01')
         self.get_admin_hours.assert_called_with('2026-11-10', '2026-12-01')
-        self.assertIn('11-10-2026 – 12-01-2026', html)
         self.assertIn('value="2026-11-10"', html)
         self.assertEqual(self.rows(html)['Bob Smith'], ['2', '0', '1.5', '1'])
         self.assertNotIn('charlie', self.rows(html))
 
-        self.assertIn('On or after 12-01-2026', self.hours_page(start_date='2026-12-01'))
-        self.assertIn('On or before 11-01-2026', self.hours_page(end_date='2026-11-01'))
-        self.assertIn('All time', self.hours_page())
+        self.assertEqual(self.names(self.hours_page(start_date='2026-12-05')), ['charlie'])
+        self.assertEqual(self.names(self.hours_page(end_date='2026-11-01')),
+                         ['Bob Smith', 'charlie'])
 
     def test_date_range_boundaries(self):
         for start, end, included in (('2026-12-01', '2026-12-01', True),
@@ -252,7 +260,6 @@ class TestVolunteerHours(unittest.TestCase):
         # "Clear filters" sends empty values, must mean "no filter"
         html = self.hours_page(start_date='', end_date='', search='')
         self.get_admin_hours.assert_called_with(None, None)
-        self.assertIn('All time', html)
         self.assertEqual(len(self.rows(html)), 3)
 
     def test_start_after_end(self):
@@ -288,31 +295,36 @@ class TestVolunteerHours(unittest.TestCase):
     def test_member_details(self):
         html = self.detail_page(BOB['user_id'])
         self.get_admin_hours.assert_called_with(None, None, BOB['user_id'])
-        self.assertIn('Bob Smith · Hours', html)
-        self.assertIn('2.0 Approved Hours', html)
-        self.assertIn('1.5 Pending Hours', html)
-        self.assertIn('Across 3 events · 1 missing checkouts', html)
-        self.assertIn('2.0 hours · Approved', html)
-        self.assertIn('1.5 hours · Pending', html)
-        self.assertIn('Missing checkout · Pending', html)
-        self.assertLess(html.index('Toy Drive'), html.index('Park Cleanup'))
-        self.assertLess(html.index('Park Cleanup'), html.index('Food Drive'))
-        self.assertIn('href="/admin/events/3/hours/2"', html)
-        self.assertIn('href="/admin/events/3" class="card-link"', html)
+        self.assertIn('<p class="box-subtitle">Bob Smith</p>', html)
+        self.assertIn('2.0 approved hours', html)
+        self.assertIn('1.5 pending hours', html)
+        self.assertIn('data-time="2:00 PM - 4:00 PM"', html)
+        self.assertEqual(self.detail_rows(html), [
+            ('Toy Drive', 'Tue, Dec 1, 2026', '—', 'Missing check-out', 'Review'),
+            ('Park Cleanup', 'Sun, Nov 15, 2026', '1.5', 'Pending', 'Review'),
+            ('Food Drive', 'Sun, Nov 1, 2026', '2.0', 'Approved', 'Edit')])
+        # The pop-up gets New York times (14:00 UTC is 9:00 AM)
+        self.assertIn('data-checkin="2026-12-01T09:00" data-checkout=""', html)
+        self.assertIn('href="/admin/events/3"', html)
 
     def test_member_details_special_cases(self):
         html = self.detail_page(DANA['user_id'])
-        self.assertIn('dana@example.com · Hours', html)
-        self.assertIn('Hours unavailable · Pending', html)
+        self.assertIn('<p class="box-subtitle">Member</p>', html)
+        self.assertEqual(self.detail_rows(html),
+                         [('Park Cleanup', 'Sun, Nov 15, 2026', '—', 'Pending', 'Review')])
 
         html = self.detail_page(MEMBER_ONLY['user_id'])
-        self.assertIn('0 Approved Hours', html)
-        self.assertIn('Across 0 events · 0 missing checkouts', html)
-        self.assertIn('No attendance records match these dates.', html)
+        self.assertIn('>0 approved hours', html)
+        self.assertIn('>0 pending hours', html)
+        self.assertIn('No hours yet.', html)
 
         html = self.detail_page(CHARLIE['user_id'], start_date='2026-12-01')
-        self.assertIn('3.0 Approved Hours', html)
-        self.assertIn('On or after 12-01-2026', html)
+        self.assertIn('3.0 approved hours', html)
+        self.assertIn('From Tue, Dec 1, 2026', html)
+
+        html = self.detail_page(BOB['user_id'], end_date='2026-1-5')
+        self.assertIn('Up to Mon, Jan 5, 2026', html)
+        self.assertIn('No hours for these dates.', html)
 
     def test_member_details_errors(self):
         for path in ('/admin/hours/999', f"/admin/hours/{ADMIN['user_id']}", '/admin/hours/abc',
@@ -327,12 +339,12 @@ class TestVolunteerHours(unittest.TestCase):
     def test_list_and_details_agree(self):
         rows = self.rows(self.hours_page())
         for user in (BOB, CHARLIE, DANA):
-            name = user['display_name'] or user['email']
-            events, approved, pending, missing = rows[name]
+            events, approved, pending, missing = rows[user['display_name'] or 'Member']
             html = self.detail_page(user['user_id'])
-            self.assertIn(f'{approved} Approved Hours', html)
-            self.assertIn(f'{pending} Pending Hours', html)
-            self.assertIn(f'Across {events} events · {missing} missing checkouts', html)
+            self.assertIn(f'>{approved} approved hours', html)
+            self.assertIn(f'>{pending} pending hours', html)
+            self.assertEqual(len(self.detail_rows(html)), int(events))
+            self.assertEqual(html.count('Missing check-out'), int(missing))
 
     # ------------------------------------------------------------------
     # Updates after changes on the Review Hours pages (integration)
@@ -341,7 +353,12 @@ class TestVolunteerHours(unittest.TestCase):
         response = self.client.post('/admin/events/2/handleapprove', data={'user_id': '2'})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.rows(self.hours_page())['Bob Smith'], ['3', '3.5', '0', '1'])
-        self.assertIn('1.5 hours · Approved', self.detail_page(BOB['user_id']))
+        self.assertIn('3.5 approved hours', self.detail_page(BOB['user_id']))
+        # The message shows once, then goes away
+        self.client.post('/admin/events/2/handleapprove', data={'user_id': '2'})
+        for shown in (1, 0):
+            html = self.client.get('/admin/events/2/hours').get_data(as_text=True)
+            self.assertEqual('Approved Bob Smith' in html, bool(shown))
 
     def test_approve_all_skips_missing_checkouts(self):
         self.db.attend(CHARLIE['user_id'], 3, '14:00', '15:00', False)
@@ -354,20 +371,52 @@ class TestVolunteerHours(unittest.TestCase):
         response = self.client.post('/admin/events/3/hours/2/handleedit', data={
             'action': 'save', 'checkin_time': '2026-12-01T09:00',
             'checkout_time': '2026-12-01T11:45'})
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 204)
+        self.assertIn('Saved and approved Bob Smith', self.detail_page(BOB['user_id']))
         self.assertEqual(self.rows(self.hours_page())['Bob Smith'], ['3', '4.75', '1.5', '0'])
 
     def test_updates_after_rejecting_entry(self):
-        self.client.post('/admin/events/2/hours/2/handleedit', data={'action': 'reject'})
+        response = self.client.post('/admin/events/2/hours/2/handleedit', data={'action': 'reject'})
+        self.assertEqual(response.status_code, 204)
         self.assertEqual(self.rows(self.hours_page())['Bob Smith'], ['2', '2.0', '0', '1'])
 
     def test_invalid_edit_changes_nothing(self):
         before = {k: list(v) for k, v in self.db.attendance.items()}
-        response = self.client.post('/admin/events/2/hours/2/handleedit', data={
-            'action': 'save', 'checkin_time': '2026-11-15T10:00',
-            'checkout_time': '2026-11-15T10:00'})
-        self.assertEqual(response.status_code, 400)
+        for checkin, checkout, errors in (
+                ('2026-11-15T10:00', '2026-11-15T10:00',
+                 {'checkout_time': 'Check-out must be after check-in.'}),
+                ('', 'abc', {'checkin_time': 'Select a check-in time.',
+                             'checkout_time': 'Enter a valid check-out time.'})):
+            response = self.client.post('/admin/events/2/hours/2/handleedit', data={
+                'action': 'save', 'checkin_time': checkin, 'checkout_time': checkout})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.get_json(), {'errors': errors})
         self.assertEqual(self.db.attendance, before)
+
+    def test_review_hours_table(self):
+        self.db.attend(BOB['user_id'], 4, '14:00', '15:30', False)
+        self.db.attend(DANA['user_id'], 4, '14:00', None, False)
+        html = self.client.get('/admin/events/4/hours').get_data(as_text=True)
+        # Missing check-outs first, then pending, then approved
+        rows = [(row[1], row[2], row[3], row[4]) for row in self.detail_rows(html)]
+        self.assertEqual(rows, [('9:00 AM', '—', '—', 'Missing check-out'),
+                                ('9:00 AM', '10:30 AM', '1.5', 'Pending'),
+                                ('5:00 AM', '8:00 AM', '3.0', 'Approved')])
+        self.assertEqual(html.count('/handleapprove"'), 1)
+        self.assertIn('Approve All 1', html)
+
+        self.db.attendance.clear()
+        html = self.client.get('/admin/events/4/hours').get_data(as_text=True)
+        self.assertIn('No check-ins yet.', html)
+        self.assertNotIn('Approve All', html)
+
+    def test_old_edit_page_is_gone(self):
+        self.assertEqual(self.client.get('/admin/events/2/hours/2').status_code, 404)
+        for path in ('/admin/hours/2', '/admin/events/2/hours'):
+            html = self.client.get(path).get_data(as_text=True)
+            self.assertNotIn('href="/admin/events/2/hours/2"', html)
+            self.assertIn('edit-hours-button', html)
+            self.assertIn('id="edit-hours-dialog"', html)
 
     # ------------------------------------------------------------------
     # Access and stress testing
@@ -386,6 +435,7 @@ class TestVolunteerHours(unittest.TestCase):
         for event_id in range(10, 60):
             day = datetime.date(2026, 1, 1) + datetime.timedelta(days=event_id * 6)
             self.db.events[event_id] = {'event_id': event_id, 'event_date': day.isoformat(),
+                                        'start_time': '14:00', 'end_time': '16:00',
                                         'event_title': f'Event {event_id}'}
         for user_id in range(100, 400):
             self.db.accounts[user_id] = account(user_id, f'Volunteer {user_id}',

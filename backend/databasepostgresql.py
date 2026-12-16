@@ -228,8 +228,17 @@ def add_rsvp(user_id, event_id, accepted, time):
         )
 
 
+def clear_rsvp(user_id, event_id):
+    """Delete all of the member's answers for an event, so they are pending again."""
+    with _get_pool().connection() as connection:
+        connection.execute(
+            "DELETE FROM rsvps WHERE user_id = %s AND event_id = %s",
+            [user_id, event_id],
+        )
+
+
 def get_event_rsvps(event_id):
-    """Return every volunteer with their latest answer, or Pending if they haven't answered."""
+    """Return every volunteer with their latest answer, or No Response if they haven't answered."""
     with _get_pool().connection() as connection:
         rows = connection.execute(
             """
@@ -243,7 +252,7 @@ def get_event_rsvps(event_id):
             """,
             [event_id],
         ).fetchall()
-    statuses = {True: "Attending", False: "Not Attending", None: "Pending"}
+    statuses = {True: "Attending", False: "Not Attending", None: "No Response"}
     return [
         {"user_id": row[0], "name": row[1], "status": statuses[row[2]]} for row in rows
     ]
@@ -270,19 +279,21 @@ def get_checkin(user_id, event_id):
 
 
 def get_attendance_for_user(user_id):
-    """Return {event_id: {"checkin_time": ..., "checkout_time": ...}} for one member.
+    """Return {event_id: {"checkin_time", "checkout_time", "approved"}} for one member.
 
     A time that hasn't been recorded is left out.
     """
     with _get_pool().connection() as connection:
         rows = connection.execute(
-            "SELECT event_id, is_checkin, time FROM attendance WHERE user_id = %s",
+            "SELECT event_id, is_checkin, time, approved FROM attendance WHERE user_id = %s",
             [user_id],
         ).fetchall()
     attendance = {}
-    for event_id, is_checkin, time in rows:
-        key = "checkin_time" if is_checkin else "checkout_time"
-        attendance.setdefault(event_id, {})[key] = _timestamp_text(time)
+    for event_id, is_checkin, time, approved in rows:
+        record = attendance.setdefault(event_id, {"approved": True})
+        record["checkin_time" if is_checkin else "checkout_time"] = _timestamp_text(time)
+        # Approved only if every row is
+        record["approved"] = record["approved"] and approved
     return attendance
 
 
@@ -371,7 +382,7 @@ def get_admin_hours(start_date=None, end_date=None, user_id=None):
             """
             SELECT a.user_id, a.display_name, a.email, c.event_id,
                    c.time, c.approved, o.time, o.approved,
-                   e.event_title, e.event_date
+                   e.event_title, e.event_date, e.event_starttime, e.event_endtime
             FROM attendance c
             JOIN accounts a ON a.user_id = c.user_id
             JOIN events e ON e.event_id = c.event_id
@@ -392,9 +403,12 @@ def get_admin_hours(start_date=None, end_date=None, user_id=None):
             "display_name": row[1],
             "email": row[2],
             "event_id": row[3],
+            "checkin_time": _timestamp_text(row[4]),
             "checkout_time": _timestamp_text(row[6]),
             "event_title": row[8],
             "event_date": _date_text(row[9]),
+            "start_time": _time_text(row[10]),
+            "end_time": _time_text(row[11]),
             "approved": row[5] is True and row[7] is True,
             "hours": hours_between(_timestamp_text(row[4]), _timestamp_text(row[6])),
         }

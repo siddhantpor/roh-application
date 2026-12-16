@@ -1,0 +1,108 @@
+{# Edit Hours pop-up. #}
+<dialog class="board-dialog" id="edit-hours-dialog" aria-labelledby="edit-hours-title">
+  <div class="board-dialog-header">
+    <p class="header-bold" id="edit-hours-title">Edit Hours</p>
+  </div>
+  <form id="edit-hours-form" class="confirm-dialog-body" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <dl class="facts-box">
+      <div><dt>Event time</dt><dd id="event-time"></dd></div>
+      <div><dt>Recorded hours</dt><dd id="recorded-hours"></dd></div>
+    </dl>
+
+    <label class="form-field">Check-in <span class="required">*</span>
+      <input type="datetime-local" name="checkin_time" required>
+    </label>
+    <p id="checkin-error" class="text-red" role="alert"></p>
+    <label class="form-field">Check-out <span class="required">*</span>
+      <input type="datetime-local" name="checkout_time" required>
+    </label>
+    <p id="checkout-error" class="text-red" role="alert"></p>
+
+    <p id="edit-hours-error" class="text-red" role="alert"></p>
+    <div class="stacked-buttons">
+      <button type="submit" id="save-hours-button" class="button button-green">Save and Approve</button>
+      <button type="button" id="cancel-hours-button" class="button">Cancel</button>
+      <button type="button" id="reject-hours-button" class="button button-reject">Reject Entry</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="board-dialog" id="reject-dialog" aria-labelledby="reject-title">
+  <div class="board-dialog-header">
+    <p class="header-bold" id="reject-title">Reject Entry?</p>
+  </div>
+  <div class="confirm-dialog-body">
+    <p>This deletes <strong id="reject-member"></strong>'s check-in and check-out times for
+      <strong id="reject-event"></strong>. It cannot be undone.</p>
+    <div class="stacked-buttons">
+      <button type="button" id="confirm-reject-button" class="button button-reject">Reject Entry</button>
+      <button type="button" id="cancel-reject-button" class="button" autofocus>Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const hoursDialog = document.querySelector('#edit-hours-dialog');
+  const hoursForm = document.querySelector('#edit-hours-form');
+  const rejectDialog = document.querySelector('#reject-dialog');
+  const saveButton = document.querySelector('#save-hours-button');
+  const rejectButton = document.querySelector('#reject-hours-button');
+  let hoursUrl = '';
+
+  function showErrors(errors) {
+    document.querySelector('#checkin-error').textContent = errors.checkin_time || '';
+    document.querySelector('#checkout-error').textContent = errors.checkout_time || '';
+    document.querySelector('#edit-hours-error').textContent = errors.general || '';
+  }
+
+  document.querySelectorAll('.edit-hours-button').forEach(button => {
+    button.addEventListener('click', () => {
+      const entry = button.dataset;
+      hoursUrl = `/admin/events/${entry.eventId}/hours/${entry.userId}/handleedit`;
+      document.querySelector('#event-time').textContent = entry.time;
+      document.querySelector('#recorded-hours').textContent = entry.hours || '—';
+      document.querySelector('#reject-member').textContent = entry.member;
+      document.querySelector('#reject-event').textContent = entry.event;
+      hoursForm.elements.checkin_time.value = entry.checkin;
+      hoursForm.elements.checkout_time.value = entry.checkout;
+      showErrors({});
+      hoursDialog.showModal();
+    });
+  });
+
+  async function sendHours(action) {
+    const data = new FormData(hoursForm);
+    data.set('action', action);
+    showErrors({});
+    // Stop a double click from sending it twice
+    saveButton.disabled = rejectButton.disabled = true;
+    try {
+      const response = await fetch(hoursUrl, { method: 'POST', body: data });
+      if (response.status === 204) {
+        location.reload();
+        return;
+      }
+      if (response.status !== 400) throw new Error(`Status ${response.status}`);
+      showErrors((await response.json()).errors);
+    } catch (error) {
+      console.error(error);
+      showErrors({ general: 'Could not save. Please reload the page and try again.' });
+    }
+    saveButton.disabled = rejectButton.disabled = false;
+  }
+
+  hoursForm.addEventListener('submit', event => {
+    event.preventDefault();
+    sendHours('save');
+  });
+  document.querySelector('#cancel-hours-button').addEventListener('click', () => hoursDialog.close());
+
+  // Confirm before rejecting, since it deletes the entry
+  rejectButton.addEventListener('click', () => rejectDialog.showModal());
+  document.querySelector('#cancel-reject-button').addEventListener('click', () => rejectDialog.close());
+  document.querySelector('#confirm-reject-button').addEventListener('click', () => {
+    rejectDialog.close();
+    sendHours('reject');
+  });
+</script>

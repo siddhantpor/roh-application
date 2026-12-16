@@ -18,6 +18,11 @@ def format_date(date):
         return date
     return day.strftime('%m-%d-%Y')
 
+def format_short_date(date):
+    """Return an ISO date like '2026-12-15' as 'Tue, Dec 15'."""
+    day = datetime.date.fromisoformat(date)
+    return day.strftime('%a, %b ') + str(day.day)
+
 def format_time(time):
     if not time:
         return time
@@ -29,4 +34,5 @@ def format_time(time):
 
 def init(app):
     app.add_template_filter(format_date, 'format_date')
+    app.add_template_filter(format_short_date, 'format_short_date')
     app.add_template_filter(format_time, 'format_time')
