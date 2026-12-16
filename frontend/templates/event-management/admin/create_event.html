@@ -122,7 +122,7 @@
                 .then(function (r) { return r.ok ? r.json() : []; })
                 .then(function (results) { if (mine === seq) render(results); })
                 .catch(function () {});
-            }, 300);
+            }, 500);
           });
           input.addEventListener('keydown', function (e) {
             if (list.hidden) return;

@@ -257,4 +257,4 @@ class TestImageUploads(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2, module="testimageuploads")
+    unittest.main(verbosity=2, module="test_imageuploads")

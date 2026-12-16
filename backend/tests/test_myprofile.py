@@ -159,7 +159,7 @@ class TestMyProfile(unittest.TestCase):
 
     def test_save_invalid_display_name(self):
         self.login(MEMBER)
-        for display_name in ('', 'x' * 101):
+        for display_name in ('', '   '):
             with self.subTest(display_name=display_name):
                 self.save(display_name, '234-567-8901')
         self.set_display_name.assert_not_called()
