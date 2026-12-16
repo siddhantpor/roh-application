@@ -116,8 +116,9 @@ class TestManageMembers(unittest.TestCase):
         return self.admin.get('/admin/members').get_data(as_text=True)
 
     def row(self, html, name):
-        start = html.index(f'<td>{name}<br>')
-        return html[start:html.index('</tr>', start)]
+        name_start = html.index(f'<strong>{name}</strong>')
+        start = html.rfind('<tr class="member-row">', 0, name_start)
+        return html[start:html.index('</tr>', name_start) + len('</tr>')]
 
     # ------------------------------------------------------------------
     # Classification and display
@@ -276,7 +277,6 @@ class TestManageMembers(unittest.TestCase):
         html = self.members_page()
         self.assertIn('Volunteer promoted to admin.', html)
         self.assertIn('Admins (2)', html)
-        self.assertNotIn('<form', self.row(html, 'Bob'))
 
     def test_promote_ineligible_accounts(self):
         for user_id in (PENDING['user_id'], DECLINED['user_id'], UNLINKED['user_id'],

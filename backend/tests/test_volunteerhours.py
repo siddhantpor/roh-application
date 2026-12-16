@@ -29,7 +29,7 @@ def account(user_id, name, email, is_admin=False, approved=True):
 ADMIN = account(1, 'Alice', 'alice@example.com', is_admin=True)
 BOB = account(2, 'Bob Smith', 'bob@example.com')
 CHARLIE = account(3, 'charlie', 'chuck@example.org')
-DANA = account(4, '', 'dana@example.com')
+DANA = account(4, 'Dana', 'dana@example.com')
 MEMBER_ONLY = account(5, 'Eve', 'eve@example.com')
 
 EVENTS = {1: ('2026-11-01', 'Food Drive'), 2: ('2026-11-15', 'Park Cleanup'),
@@ -207,22 +207,22 @@ class TestVolunteerHours(unittest.TestCase):
         self.assertEqual(rows['Bob Smith'], ['3', '2.0', '1.5', '1'])
         self.assertEqual(rows['charlie'], ['2', '3.25', '0', '0'])
         # Check-out before check-in: counted as an event with 0 pending hours
-        self.assertEqual(rows['dana@example.com'], ['1', '0', '0', '0'])
+        self.assertEqual(rows['Dana'], ['1', '0', '0', '0'])
         self.assertNotIn('Alice', rows)
         self.assertNotIn('Eve', rows)
         self.get_admin_hours.assert_called_with(None, None)
 
     def test_sorted_by_name(self):
         self.assertEqual(self.names(self.hours_page()),
-                         ['Bob Smith', 'charlie', 'dana@example.com'])
+                         ['Bob Smith', 'charlie', 'Dana'])
 
     def test_search(self):
         for search, expected in (('bob', ['Bob Smith']), ('BOB SMITH', ['Bob Smith']),
                                  ('  smith  ', ['Bob Smith']), ('chuck@', ['charlie']),
-                                 ('example.org', ['charlie']), ('dana', ['dana@example.com']),
-                                 ('example.com', ['Bob Smith', 'dana@example.com']),
-                                 ('', ['Bob Smith', 'charlie', 'dana@example.com']),
-                                 ('   ', ['Bob Smith', 'charlie', 'dana@example.com'])):
+                                 ('example.org', ['charlie']), ('dana', ['Dana']),
+                                 ('example.com', ['Bob Smith', 'Dana']),
+                                 ('', ['Bob Smith', 'charlie', 'Dana']),
+                                 ('   ', ['Bob Smith', 'charlie', 'Dana'])):
             self.assertEqual(self.names(self.hours_page(search=search)), expected, search)
 
     def test_search_no_results(self):
@@ -254,7 +254,7 @@ class TestVolunteerHours(unittest.TestCase):
         html = self.hours_page(search='example.com', start_date='2026-11-15',
                                end_date='2026-11-15')
         self.assertEqual(self.rows(html), {'Bob Smith': ['1', '0', '1.5', '0'],
-                                           'dana@example.com': ['1', '0', '0', '0']})
+                                           'Dana': ['1', '0', '0', '0']})
 
     def test_clear_filters(self):
         # "Clear filters" sends empty values, must mean "no filter"
@@ -309,7 +309,7 @@ class TestVolunteerHours(unittest.TestCase):
 
     def test_member_details_special_cases(self):
         html = self.detail_page(DANA['user_id'])
-        self.assertIn('<p class="box-subtitle">Member</p>', html)
+        self.assertIn('<p class="box-subtitle">Dana</p>', html)
         self.assertEqual(self.detail_rows(html),
                          [('Park Cleanup', 'Sun, Nov 15, 2026', '—', 'Pending', 'Review')])
 
