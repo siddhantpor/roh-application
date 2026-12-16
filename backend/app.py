@@ -562,13 +562,20 @@ def member_event_detail(event_id):
 
 @app.route('/member/events/<int:event_id>/rsvp', methods=['POST'])
 def member_rsvp(event_id):
-    """Save a member's yes or no RSVP."""
+    """Save a member's yes or no RSVP, or clear it so they are pending again."""
     auth.authenticate_member()
+    answer = flask.request.form.get('rsvp')
+    if answer not in ('yes', 'no', 'clear'):
+        flask.abort(400, 'Choose a valid RSVP answer.')
     if database.get_event(event_id) is None:
         flask.abort(404)
-    accepted = flask.request.form.get('rsvp') == 'yes'
-    time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-    database.add_rsvp(auth.get_user()['user_id'], event_id, accepted, time)
+
+    user_id = auth.get_user()['user_id']
+    if answer == 'clear':
+        database.clear_rsvp(user_id, event_id)
+    else:
+        time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        database.add_rsvp(user_id, event_id, answer == 'yes', time)
     return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
 
 

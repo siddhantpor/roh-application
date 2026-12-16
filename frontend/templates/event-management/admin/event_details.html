@@ -1,19 +1,21 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <title>Rays of Hope</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% include 'head_app.html' %}
-    <title>Rays of Hope</title>
     <link rel="stylesheet" href="/static/css/style.css">
   </head>
   <body>
     {% include 'header.html' %}
 
-    {% include 'event-management/event_info.html' %}
+    {% set buttons %}
+      <a href="/admin/events/{{ event.event_id }}/attendees" class="button button-yellow">View Attendees</a>
+    {% endset %}
 
-    <div class="button-row">
-      <a href="/admin/events/{{ event.event_id }}/attendees" class="button button-shadow home-button">View Attendees</a>
-    </div>
+    <main class="page-column">
+      {% include 'event-management/event_info.html' %}
+    </main>
 
     {% include 'footer.html' %}
   </body>

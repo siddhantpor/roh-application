@@ -228,6 +228,15 @@ def add_rsvp(user_id, event_id, accepted, time):
         )
 
 
+def clear_rsvp(user_id, event_id):
+    """Delete all of the member's answers for an event, so they are pending again."""
+    with _get_pool().connection() as connection:
+        connection.execute(
+            "DELETE FROM rsvps WHERE user_id = %s AND event_id = %s",
+            [user_id, event_id],
+        )
+
+
 def get_event_rsvps(event_id):
     """Return every volunteer with their latest answer, or Pending if they haven't answered."""
     with _get_pool().connection() as connection:
