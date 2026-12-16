@@ -30,21 +30,21 @@ def init(app):
 
     @app.context_processor
     def auth_context():
-        user = get_user()
-        return {'current_user': user}
+        return {'current_user': get_user()}
 
 
 def _safe_next(value):
-    # Backslashes/control characters can be interpreted as external redirects by browsers.
+    """Return value if it is a path on this site, otherwise '/'."""
     if not value or not value.startswith('/') or value.startswith('//'):
         return '/'
+    # Browsers can treat backslashes and control characters as external redirects.
     if '\\' in value or any(ord(char) < 32 for char in value):
         return '/'
-    parsed = urlsplit(value)
-    return value if not parsed.netloc and not parsed.scheme else '/'
+    return value
 
 
 def _start_login(**params):
+    """Remember where the user was going, then send them to Auth0."""
     # Flask prints 127.0.0.1 when starting locally, but Auth0 allows localhost.
     # Switch hosts before saving OAuth state so the callback receives its cookie.
     url = urlsplit(flask.request.url)
@@ -56,14 +56,17 @@ def _start_login(**params):
 
 
 def login():
+    """Send the user to the Auth0 login page."""
     return _start_login()
 
 
 def signup():
+    """Send the user to the Auth0 signup page."""
     return _start_login(screen_hint='signup')
 
 
 def callback():
+    """Log in the user Auth0 sent back, creating their account if needed."""
     # Authlib validates OAuth state, OIDC nonce, issuer, signature and expiry.
     try:
         token = oauth.auth0.authorize_access_token()
@@ -81,13 +84,12 @@ def callback():
         # auth0 already sent them the verification email, just say so nicely
         # instead of a bare 403
         return flask.render_template('verify_email.html', email=userinfo['email']), 403
+    email = userinfo['email'].strip().lower()
     user = database.link_auth0_user(
-        userinfo['sub'], userinfo['email'].strip().lower(),
-        userinfo['email'].strip().lower() in flask.current_app.config['ADMIN_EMAILS'],
-    )
+        userinfo['sub'], email, email in flask.current_app.config['ADMIN_EMAILS'])
     flask.session.permanent = True
     flask.session.update(user_id=user['user_id'], auth0_sub=userinfo['sub'])
-    if not (user['display_name'] or '').strip():
+    if not _has_name(user):
         return flask.redirect('/profile')
     if not user['is_admin'] and not user['approved']:
         return flask.redirect(flask.url_for('membership'))
@@ -95,6 +97,7 @@ def callback():
 
 
 def logout():
+    """Log out of this site and of Auth0."""
     flask.session.clear()
     return flask.redirect(f"https://{flask.current_app.config['AUTH0_DOMAIN']}/v2/logout?" + urlencode({
         'returnTo': flask.url_for('loggedout', _external=True),
@@ -103,6 +106,7 @@ def logout():
 
 
 def membership():
+    """Show users without access whether they are waiting or not approved."""
     authenticate()
     user = get_user()
     if user['is_admin'] or user['approved']:
@@ -111,47 +115,59 @@ def membership():
 
 
 def loggedout():
+    """Show the page Auth0 returns to after logging out."""
     return flask.render_template('loggedout.html')
 
 
 def my_profile():
+    """Show or update the user's name and phone number."""
     authenticate()
-    if flask.request.method == 'POST':
-        display_name = flask.request.form.get('display_name', '').strip()
-        if not display_name:
-            return flask.redirect(flask.url_for('my_profile'))
-        user = get_user()
-        phone = flask.request.form.get('phone')
-        if phone is None or phone == user.get('phone'):
-            database.set_display_name(user['user_id'], display_name)
-        else:
-            phone = phone.strip()
-            if phone:
-                try:
-                    number = phonenumbers.parse(phone, 'US')
-                except phonenumbers.NumberParseException:
-                    number = None
-                if len(phone) > 50 or number is None or not phonenumbers.is_valid_number(number):
-                    return flask.render_template('my_profile.html', display_name=display_name,
-                                                 phone=phone, phone_error=True), 400
-                number_format = phonenumbers.PhoneNumberFormat.INTERNATIONAL
-                if phonenumbers.region_code_for_number(number) == 'US':
-                    number_format = phonenumbers.PhoneNumberFormat.NATIONAL
-                phone = phonenumbers.format_number(number, number_format)
-            database.update_profile(user['user_id'], display_name, phone or None)
-        flask.flash('Profile updated.')
+    if flask.request.method != 'POST':
+        return flask.render_template('my_profile.html')
+
+    user = get_user()
+    display_name = flask.request.form.get('display_name', '').strip()
+    if not display_name:
         return flask.redirect(flask.url_for('my_profile'))
-    return flask.render_template('my_profile.html')
+
+    phone = flask.request.form.get('phone')
+    if phone is None or phone == user.get('phone'):
+        database.set_display_name(user['user_id'], display_name)
+    else:
+        phone = phone.strip()
+        formatted = _format_phone(phone) if phone else None
+        if phone and formatted is None:
+            return flask.render_template('my_profile.html', display_name=display_name,
+                                         phone=phone, phone_error=True), 400
+        database.update_profile(user['user_id'], display_name, formatted)
+    flask.flash('Profile updated.')
+    return flask.redirect(flask.url_for('my_profile'))
+
+
+def _format_phone(phone):
+    """Return the number in a standard format, or None if it isn't valid."""
+    if len(phone) > 50:
+        return None
+    try:
+        number = phonenumbers.parse(phone, 'US')
+    except phonenumbers.NumberParseException:
+        return None
+    if not phonenumbers.is_valid_number(number):
+        return None
+    if phonenumbers.region_code_for_number(number) == 'US':
+        return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.NATIONAL)
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
 
 
 def profile():
+    """Ask for the user's name, which is required before using the site."""
     authenticate()
     user = get_user()
     if flask.request.method == 'POST':
         display_name = flask.request.form.get('display_name', '').strip()
         if not display_name:
             return flask.redirect(flask.url_for('profile'))
-        first_time = not (user['display_name'] or '').strip()
+        first_time = not _has_name(user)
         database.set_display_name(user['user_id'], display_name)
         if first_time and user['pending']:
             notifications.new_pending_account(display_name)
@@ -160,6 +176,7 @@ def profile():
 
 
 def get_user():
+    """Return the logged-in user's account, or None."""
     # flask.g lasts for one request, so templates and routes share this lookup.
     if 'current_user' in flask.g:
         return flask.g.current_user
@@ -177,32 +194,36 @@ def get_user():
     return flask.g.current_user
 
 
-def get_username():
-    user = get_user()
-    return user['username'] if user else None
+def _has_name(user):
+    """Return whether the user has entered their name."""
+    return bool((user['display_name'] or '').strip())
 
 
 def is_admin():
+    """Return whether the logged-in user is an admin."""
     user = get_user()
     return bool(user and user['is_admin'])
 
 
 def authenticate():
+    """Require a logged-in user who has entered their name."""
     user = get_user()
     if user is None:
         next_url = flask.request.full_path.rstrip('?') if flask.request.method == 'GET' else '/'
         flask.abort(flask.redirect(flask.url_for('login', next=next_url)))
-    if not (user['display_name'] or '').strip() and flask.request.endpoint != 'profile':
+    if not _has_name(user) and flask.request.endpoint != 'profile':
         flask.abort(flask.redirect('/profile'))
 
 
 def authenticate_admin():
+    """Require an admin."""
     authenticate()
     if not is_admin():
         flask.abort(403, 'Administrator access is required.')
 
 
 def authenticate_member():
+    """Require an approved member or an admin."""
     authenticate()
     user = get_user()
     if not user['is_admin'] and not user['approved']:
