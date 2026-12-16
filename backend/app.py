@@ -313,7 +313,6 @@ def save_event(event_id=None):
     try:
         if event is None:
             event_id = database.add_event(*details, event_lat=lat, event_lng=lng)
-            database.set_event_codes(event_id, *checkin.generate_code_pair())
         else:
             database.update_event(event_id, *details, event_lat=lat, event_lng=lng)
     except Exception:
@@ -324,6 +323,8 @@ def save_event(event_id=None):
     if old_public_id and old_public_id != public_id:
         posters.delete(old_public_id)
 
+    if event is None:
+        database.set_event_codes(event_id, *checkin.generate_code_pair())
     saved = database.get_event(event_id)
     if event is None:
         notifications.new_event(saved)
