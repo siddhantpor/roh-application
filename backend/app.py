@@ -115,7 +115,7 @@ def events():
     if tab not in ('upcoming', 'past', 'pending'):
         tab = 'upcoming'
 
-    now = datetime.datetime.now(checkin.LOCAL_TIMEZONE)
+    now = datetime.datetime.now(utils.LOCAL_TIMEZONE)
     upcoming_events = []
     past_events = []
     for event in database.get_events():
@@ -231,7 +231,7 @@ def admin_edit_event(event_id):
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
-    if _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
+    if _has_ended(event, datetime.datetime.now(utils.LOCAL_TIMEZONE)):
         return _past_event_redirect(event_id)
     values = {'date': event['event_date'], 'title': event['event_title'],
               'start_time': event['start_time'], 'end_time': event['end_time'],
@@ -255,7 +255,7 @@ def save_event(event_id=None):
     event = database.get_event(event_id) if event_id is not None else None
     if event_id is not None and event is None:
         flask.abort(404)
-    if event is not None and _has_ended(event, datetime.datetime.now(checkin.LOCAL_TIMEZONE)):
+    if event is not None and _has_ended(event, datetime.datetime.now(utils.LOCAL_TIMEZONE)):
         return _past_event_redirect(event_id)
     form = {key: flask.request.form.get(key, '').strip() for key in
             ('date', 'start_time', 'end_time', 'title', 'description', 'location', 'cert_description')}
@@ -318,7 +318,7 @@ def _details_changed(before, after):
 
 def _has_ended(event, now):
     event_end = datetime.datetime.fromisoformat(event['event_date'] + 'T' + event['end_time'])
-    return event_end.replace(tzinfo=checkin.LOCAL_TIMEZONE) <= now
+    return event_end.replace(tzinfo=utils.LOCAL_TIMEZONE) <= now
 
 
 def _past_event_redirect(event_id):
@@ -361,7 +361,7 @@ def _validate_event(form):
         except ValueError:
             errors['date'] = 'Enter a valid date.'
         else:
-            if date < datetime.datetime.now(checkin.LOCAL_TIMEZONE).date():
+            if date < utils.today():
                 errors['date'] = 'Select a date on or after today.'
 
     times = {}
@@ -488,7 +488,7 @@ def member_events():
     rsvps = database.get_rsvps_for_user(user_id)
 
     registered_events, other_events = [], []
-    for event in database.get_events(start_date=checkin.today()):
+    for event in database.get_events(start_date=utils.today()):
         event['rsvp'] = rsvps.get(event['event_id'])
         event['checkin'] = checkin.card_state(user_id, event['event_id'])
         (registered_events if event['rsvp'] is True else other_events).append(event)
@@ -534,7 +534,7 @@ def member_hours():
     user = auth.get_user()
     user_id = user['user_id']
     start_date = flask.request.args.get('start_date') or '1900-01-01'
-    end_date = flask.request.args.get('end_date') or checkin.today()
+    end_date = flask.request.args.get('end_date') or utils.today()
     attendance = database.get_hours(user_id, start_date, end_date)
     total_hours = sum(event['hours'] or 0 for event in attendance)
     total_events = len(attendance)
@@ -555,7 +555,7 @@ def member_hours_pdf():
 
     user = auth.get_user()
     start_date = flask.request.args.get('start_date') or '1900-01-01'
-    end_date = flask.request.args.get('end_date') or checkin.today()
+    end_date = flask.request.args.get('end_date') or utils.today()
 
     attendance = database.get_hours(
         user['user_id'], start_date, end_date

@@ -3,16 +3,13 @@
 TODO: check-in window (~15 min before event start); currently any time.
 """
 import datetime
-import zoneinfo
 import secrets
 from pathlib import Path
 import flask
 import auth
 import databasepostgresql as database
 import notifications
-
-# Times are stored in UTC and shown in this zone.
-LOCAL_TIMEZONE = zoneinfo.ZoneInfo('America/New_York')
+import utils
 
 # Event codes are a word from the list followed by two digits, e.g. APPLE42.
 CODE_NUMBERS = '0123456789'
@@ -401,7 +398,7 @@ def _to_local_datetime(utc_text):
     """Convert UTC text to a New York datetime."""
     utc = datetime.datetime.fromisoformat(utc_text).replace(
         tzinfo=datetime.timezone.utc)
-    return utc.astimezone(LOCAL_TIMEZONE)
+    return utc.astimezone(utils.LOCAL_TIMEZONE)
 
 
 def _to_local(utc_text):
@@ -417,7 +414,7 @@ def _to_utc(local_text):
         local = datetime.datetime.fromisoformat(local_text)
     except ValueError:
         return None
-    local = local.replace(tzinfo=LOCAL_TIMEZONE)
+    local = local.replace(tzinfo=utils.LOCAL_TIMEZONE)
     utc = local.astimezone(datetime.timezone.utc)
     return utc.replace(microsecond=0, tzinfo=None).isoformat()
 
@@ -444,8 +441,3 @@ def _format_event_when(event):
     start = datetime.time.fromisoformat(event['start_time'])
     return (day.strftime('%a, %b ') + str(day.day) + ', '
         + start.strftime('%I:%M %p').lstrip('0'))
-
-
-def today():
-    """Return today's date in New York."""
-    return datetime.datetime.now(LOCAL_TIMEZONE).date()

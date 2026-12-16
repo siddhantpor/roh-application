@@ -1,10 +1,10 @@
 import flask
 
 import auth
-import checkin
 import databasepostgresql as database
 import notifications
 import posters
+import utils
 
 REACTIONS = {'thumbs_up': '👍', 'laugh': '😄', 'hooray': '🎉',
              'heart': '❤️', 'rocket': '🚀', 'eyes': '👀'}
@@ -32,9 +32,9 @@ def community_board():
     mine = database.get_user_reactions(auth.get_user()['user_id'])
     is_admin = auth.is_admin()
     for post in posts:
-        post['created_at'] = post['created_at'].astimezone(checkin.LOCAL_TIMEZONE)
+        post['created_at'] = post['created_at'].astimezone(utils.LOCAL_TIMEZONE)
         if post['edited_at']:
-            post['edited_at'] = post['edited_at'].astimezone(checkin.LOCAL_TIMEZONE)
+            post['edited_at'] = post['edited_at'].astimezone(utils.LOCAL_TIMEZONE)
         _add_reactions(post, counts.get(post['post_id'], {}), mine.get(post['post_id']))
     return flask.render_template(
         f"community-board/{'admin' if is_admin else 'member'}/board.html", posts=posts,
@@ -71,7 +71,7 @@ def admin_get_post_reactions_list(post_id):
     reactors = database.get_reactors(post_id)
     for reactor in reactors:
         reactor['emoji'] = REACTIONS.get(reactor['reaction'], '')
-        reactor['reacted_at'] = reactor['reacted_at'].astimezone(checkin.LOCAL_TIMEZONE)
+        reactor['reacted_at'] = reactor['reacted_at'].astimezone(utils.LOCAL_TIMEZONE)
     return flask.render_template('community-board/admin/reactors.html', reactors=reactors)
 
 
