@@ -5,6 +5,7 @@ triggers, the My Profile form and the reminder bookkeeping. The database
 is never touched: every query function is replaced with a mock, and
 _get_pool raises so an unstubbed query fails loudly."""
 
+import datetime
 import os
 import sys
 import unittest
@@ -18,6 +19,7 @@ import app as roh
 import databasepostgresql as database
 import emails
 import notifications
+import utils
 
 ADMIN = {'user_id': 1, 'display_name': 'Alice', 'email': 'alice@example.com', 'phone': None,
          'is_admin': True, 'approved': True, 'pending': False, 'auth0_sub': 'auth0|mock_admin'}
@@ -182,6 +184,92 @@ class EmailTests(unittest.TestCase):
         # the app under test was created with EMAIL_BACKEND unset
         hooks = roh.app.before_request_funcs.get(None, [])
         self.assertNotIn(emails._lazy_check, hooks)
+
+    # --- weekly digest and the page-load check ---------------------------
+
+    def _digest_data(self, **overrides):
+        data = {'pending_accounts': [], 'pending_hours': [], 'events_held': [],
+                'new_rsvps': 0, 'new_posts': [], 'upcoming': []}
+        data.update(overrides)
+        return data
+
+    def test_digest_goes_to_admins_with_the_weeks_numbers(self):
+        self.settings['emails_enabled'] = 'true'
+        data = self._digest_data(
+            pending_accounts=[{'name': 'Cara', 'email': 'cara@example.com'}],
+            pending_hours=[{'event_title': 'Coat Drive', 'event_date': '2026-12-13', 'people': 2}],
+            events_held=[{'event_title': 'Coat Drive', 'event_date': '2026-12-13', 'checkins': 5}],
+            new_rsvps=3,
+            new_posts=[{'post_title': 'Thanks all', 'author': 'Alice', 'reactions': 4}],
+            upcoming=[dict(EVENT, attending=6)])
+        since = datetime.datetime(2026, 12, 7, 8)
+        with mock.patch.object(database, 'get_admin_digest', return_value=data), \
+                roh.app.app_context():
+            emails.send_admin_digest(since, since + datetime.timedelta(days=7))
+        self.assertEqual([to for to, s, b in self.sent], ['alice@example.com'])
+        to, subject, body = self.sent[0]
+        self.assertEqual(subject, 'Rays of Hope weekly summary')
+        for expected in ('1 volunteer(s) waiting for approval', 'Cara', 'Coat Drive',
+                         '2 volunteer(s)', '5 checked in', '3 new RSVP(s)',
+                         '"Thanks all" by Alice, 4 reaction(s)', '6 attending'):
+            self.assertIn(expected, body)
+
+    def test_digest_says_so_when_there_is_nothing(self):
+        self.settings['emails_enabled'] = 'true'
+        since = datetime.datetime(2026, 12, 7, 8)
+        with mock.patch.object(database, 'get_admin_digest', return_value=self._digest_data()), \
+                roh.app.app_context():
+            emails.send_admin_digest(since, since + datetime.timedelta(days=7))
+        body = self.sent[0][2]
+        for expected in ('No volunteers waiting for approval.', 'No hours waiting for review.',
+                         'No events.', 'Nothing scheduled.'):
+            self.assertIn(expected, body)
+
+    def test_last_digest_due_is_the_most_recent_monday_morning(self):
+        wednesday = datetime.datetime(2026, 12, 16, 22, 0)
+        self.assertEqual(emails._last_digest_due(wednesday), datetime.datetime(2026, 12, 14, 8, 0))
+        # monday before 8am still counts the previous week
+        early_monday = datetime.datetime(2026, 12, 14, 7, 59)
+        self.assertEqual(emails._last_digest_due(early_monday), datetime.datetime(2026, 12, 7, 8, 0))
+
+    def test_digest_sent_once_per_week(self):
+        self.settings['emails_enabled'] = 'true'
+        with mock.patch.object(database, 'get_admin_digest', return_value=self._digest_data()), \
+                mock.patch.object(database, 'set_task_last_run') as set_last, \
+                roh.app.app_context():
+            # never sent before: goes out and the time is recorded
+            with mock.patch.object(database, 'get_task_last_run', return_value=None):
+                self.assertTrue(emails.send_admin_digest_if_due())
+            set_last.assert_called_once()
+            # already sent after this week's monday 8am: nothing more
+            just_now = datetime.datetime.now(utils.LOCAL_TIMEZONE).replace(tzinfo=None)
+            with mock.patch.object(database, 'get_task_last_run', return_value=just_now):
+                self.assertFalse(emails.send_admin_digest_if_due())
+        self.assertEqual(len(self.sent), 1)
+
+    def test_page_load_check_runs_at_most_every_half_hour(self):
+        emails._last_lazy_check = 0
+        with mock.patch.object(emails, 'send_due_reminders') as reminders, \
+                mock.patch.object(emails, 'send_admin_digest_if_due') as digest, \
+                roh.app.test_request_context('/member/events'):
+            emails._lazy_check()
+            emails._lazy_check()
+        self.assertEqual(reminders.call_count, 1)
+        self.assertEqual(digest.call_count, 1)
+        emails._last_lazy_check = 0
+
+    def test_page_load_check_skips_static_files_and_swallows_errors(self):
+        emails._last_lazy_check = 0
+        with mock.patch.object(emails, 'send_due_reminders', side_effect=RuntimeError('db down')) as reminders, \
+                mock.patch.object(emails, 'send_admin_digest_if_due') as digest:
+            with roh.app.test_request_context('/static/css/style.css'):
+                emails._lazy_check()
+            reminders.assert_not_called()
+            with roh.app.test_request_context('/member/events'):
+                emails._lazy_check()   # must not raise
+            reminders.assert_called_once()
+            digest.assert_not_called()  # the reminder error stopped the check
+        emails._last_lazy_check = 0
 
     # --- My Profile ------------------------------------------------------
 
