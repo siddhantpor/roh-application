@@ -394,17 +394,16 @@ body:has(.board-dialog[open]) {
   font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
 }
 
-/* unread strip on the events page: plain link lines, no boxes */
-.strip { margin-bottom: 20px; }
-.strip-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 4px 8px 12px; border-left: 3px solid var(--yellow); margin-bottom: 4px;
-  color: var(--black); text-decoration: none; font-size: 15px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+/* unread strip on the events page: each line is a button like the rest of the site */
+.strip { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 20px; }
+.strip-row, .strip-all {
+  display: inline-flex; align-items: center; gap: 12px; box-sizing: border-box;
+  min-height: 40px; padding: 0 16px; border: 1px solid rgb(0 0 0 / 0.2); border-radius: 6px;
+  background: var(--white); color: var(--black); text-decoration: none; font-size: 14px;
 }
-.strip-row:hover { background: var(--yellow); }
-.strip-arrow { margin-left: auto; color: var(--dark-gray); }
-.strip-all { display: inline-block; margin: 4px 0 0 15px; font-size: 13px; color: var(--dark-gray); }
+.strip-row { width: 100%; justify-content: space-between; }
+.strip-row:hover, .strip-all:hover { background: var(--yellow); }
+.strip-arrow { color: var(--dark-gray); }
 
 /* full rows on /notifications */
 .notification {
