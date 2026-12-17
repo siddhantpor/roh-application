@@ -14,6 +14,7 @@ Settings in .env:
 """
 import datetime
 import email.message
+import logging
 import smtplib
 
 import flask
@@ -34,6 +35,10 @@ log = None  # set in init
 def init(app):
     global log
     log = app.logger
+    # the "would have sent" lines are INFO. flask only shows WARNING and up
+    # outside debug mode, so make sure they reach the console / render log.
+    if log.getEffectiveLevel() > logging.INFO:
+        log.setLevel(logging.INFO)
     app.config['EMAIL_BACKEND'] = (app.config.get('EMAIL_BACKEND') or '').strip().lower()
     app.config['GMAIL_USER'] = app.config.get('GMAIL_USER', '')
     app.config['GMAIL_APP_PASSWORD'] = app.config.get('GMAIL_APP_PASSWORD', '')
