@@ -15,7 +15,6 @@
 11134	absence
 11135	absentee
 11136	absently
-11141	absinthe
 11142	absolute
 11143	absolve
 11144	abstain
@@ -64,7 +63,6 @@
 11255	affiliate
 11256	affirm
 11261	affix
-11262	afflicted
 11263	affluent
 11264	afford
 11265	affront
@@ -136,7 +134,6 @@
 11456	aluminum
 11461	alumni
 11462	always
-11463	amaretto
 11464	amaze
 11465	amazingly
 11466	amber
@@ -160,7 +157,6 @@
 11536	ammonia
 11541	ammonium
 11542	amnesty
-11543	amniotic
 11544	among
 11545	amount
 11546	amperage
@@ -186,7 +182,6 @@
 11622	android
 11623	anemia
 11624	anemic
-11625	aneurism
 11626	anew
 11631	angelfish
 11632	angelic
@@ -311,7 +306,6 @@
 12354	arrive
 12355	arrogance
 12356	arrogant
-12361	arson
 12362	art
 12363	ascend
 12364	ascension
@@ -422,7 +416,6 @@
 12664	backrest
 12665	backroom
 12666	backshift
-13111	backside
 13112	backslid
 13113	backspace
 13114	backspin
@@ -489,7 +482,6 @@
 13256	barista
 13261	baritone
 13262	barley
-13263	barmaid
 13264	barman
 13265	barn
 13266	barometer
@@ -515,8 +507,6 @@
 13342	baton
 13343	bats
 13344	battalion
-13345	battered
-13346	battering
 13351	battery
 13352	batting
 13353	battle
@@ -594,8 +584,6 @@
 13561	bonded
 13562	bonding
 13563	bondless
-13564	boned
-13565	bonehead
 13566	boneless
 13611	bonelike
 13612	boney
@@ -610,7 +598,6 @@
 13625	boondocks
 13626	booted
 13631	booth
-13632	bootie
 13633	booting
 13634	bootlace
 13635	bootleg
@@ -644,8 +631,6 @@
 14124	breach
 14125	breath
 14131	breeching
-14132	breeder
-14133	breeding
 14134	breeze
 14135	breezy
 14136	brethren
@@ -686,7 +671,6 @@
 14235	broom
 14236	brought
 14241	browbeat
-14242	brownnose
 14243	browse
 14244	browsing
 14245	bruising
@@ -706,7 +690,6 @@
 14311	buckle
 14312	buckshot
 14313	buckskin
-14314	bucktooth
 14315	buckwheat
 14322	budding
 14323	buddy
@@ -731,7 +714,6 @@
 14355	bullpen
 14356	bullring
 14361	bullseye
-14362	bullwhip
 14363	bully
 14364	bunch
 14365	bundle
@@ -819,8 +801,6 @@
 14624	capsule
 14625	caption
 14626	captivate
-14631	captive
-14632	captivity
 14633	capture
 14634	caramel
 14635	carat
@@ -842,7 +822,6 @@
 14663	carless
 14664	carload
 14665	carmaker
-14666	carnage
 15111	carnation
 15112	carnival
 15113	carnivore
@@ -855,7 +834,6 @@
 15124	carrot
 15125	carrousel
 15126	carry
-15131	cartel
 15132	cartload
 15133	carton
 15134	cartoon
@@ -868,7 +846,6 @@
 15145	case
 15146	cash
 15151	casing
-15153	casket
 15154	cassette
 15155	casually
 15161	catacomb
@@ -877,8 +854,6 @@
 15164	catalyze
 15165	catapult
 15166	cataract
-15211	catatonic
-15212	catcall
 15213	catchable
 15214	catcher
 15215	catching
@@ -988,7 +963,6 @@
 15522	childlike
 15523	chili
 15524	chill
-15525	chimp
 15526	chip
 15531	chirping
 15532	chirpy
@@ -998,8 +972,6 @@
 15536	chloride
 15541	chlorine
 15542	choice
-15543	chokehold
-15544	choking
 15545	chomp
 15546	chooser
 15551	choosing
@@ -1009,11 +981,9 @@
 15555	chowder
 15556	chowtime
 15561	chrome
-15562	chubby
 15563	chuck
 15564	chug
 15565	chummy
-15566	chump
 15611	chunk
 15612	churn
 15613	chute
@@ -1089,7 +1059,6 @@
 16211	clothing
 16212	cloud
 16213	clover
-16214	clubbed
 16215	clubbing
 16216	clubhouse
 16221	clump
@@ -1115,7 +1084,6 @@
 16253	coconut
 16254	cod
 16255	coeditor
-16256	coerce
 16261	coexist
 16262	coffee
 16263	cofounder
@@ -1126,7 +1094,6 @@
 16312	coherent
 16313	cohesive
 16314	coil
-16315	coke
 16316	cola
 16321	cold
 16322	coleslaw
@@ -1139,13 +1106,8 @@
 16333	collide
 16334	collie
 16335	collision
-16336	colonial
-16341	colonist
-16342	colonize
-16343	colony
 16344	colossal
 16345	colt
-16346	coma
 16351	come
 16352	comfort
 16353	comfy
@@ -1285,7 +1247,6 @@
 21135	cornstalk
 21136	corny
 21141	coronary
-21142	coroner
 21143	corporal
 21144	corporate
 21145	corral
@@ -1348,10 +1309,6 @@
 21322	crawling
 21323	crayfish
 21324	crayon
-21325	crazed
-21326	crazily
-21331	craziness
-21332	crazy
 21333	creamed
 21334	creamer
 21335	creamlike
@@ -1367,7 +1324,6 @@
 21353	credit
 21354	creed
 21355	creme
-21356	creole
 21361	crepe
 21362	crept
 21363	crescent
@@ -1420,7 +1376,6 @@
 21522	cruncher
 21523	crunching
 21524	crunchy
-21525	crusader
 21526	crushable
 21531	crushed
 21532	crusher
@@ -1473,7 +1428,6 @@
 21651	curvy
 21652	cushy
 21653	cusp
-21654	cussed
 21655	custard
 21656	custodian
 21661	custody
@@ -1560,7 +1514,6 @@
 22316	decal
 22321	decathlon
 22322	decay
-22323	deceased
 22324	deceit
 22325	deceiver
 22326	deceiving
@@ -1608,8 +1561,6 @@
 22436	deferred
 22441	defiance
 22442	defiant
-22443	defile
-22444	defiling
 22445	define
 22446	definite
 22451	deflate
@@ -1624,8 +1575,6 @@
 22464	deftly
 22465	defuse
 22466	defy
-22511	degraded
-22512	degrading
 22513	degrease
 22514	degree
 22515	dehydrate
@@ -1650,9 +1599,7 @@
 22546	delusion
 22551	deluxe
 22552	demanding
-22553	demeaning
 22554	demeanor
-22555	demise
 22556	democracy
 22561	democrat
 22562	demote
@@ -1678,10 +1625,7 @@
 22634	depletion
 22635	deplored
 22636	deploy
-22641	deport
 22642	depose
-22643	depraved
-22644	depravity
 22645	deprecate
 22646	depress
 22651	deprive
@@ -1689,7 +1633,6 @@
 22653	deputize
 22654	deputy
 22655	derail
-22656	deranged
 22661	derby
 22662	derived
 22663	desecrate
@@ -1703,7 +1646,6 @@
 23115	desktop
 23116	deskwork
 23121	desolate
-23122	despair
 23123	despise
 23124	despite
 23125	destiny
@@ -1717,13 +1659,10 @@
 23141	detention
 23142	detergent
 23143	detest
-23144	detonate
-23145	detonator
 23146	detoxify
 23151	detract
 23152	deuce
 23153	devalue
-23154	deviancy
 23156	deviate
 23161	deviation
 23162	deviator
@@ -1743,7 +1682,6 @@
 23226	diagram
 23231	dial
 23232	diameter
-23233	diaper
 23234	diaphragm
 23235	diary
 23236	dice
@@ -1770,7 +1708,6 @@
 23313	dimness
 23314	dimple
 23315	diner
-23316	dingbat
 23321	dinghy
 23322	dinginess
 23323	dingo
@@ -1809,7 +1746,6 @@
 23421	discuss
 23422	disdain
 23423	disengage
-23424	disfigure
 23425	disgrace
 23426	dish
 23431	disinfect
@@ -1856,7 +1792,6 @@
 23536	distrust
 23541	ditch
 23542	ditto
-23543	ditzy
 23544	dividable
 23545	divided
 23546	dividend
@@ -1937,7 +1872,6 @@
 24155	draw
 24156	dreaded
 24161	dreadful
-24162	dreadlock
 24163	dreamboat
 24164	dreamily
 24165	dreamland
@@ -1976,7 +1910,6 @@
 24263	dropout
 24264	dropper
 24265	drove
-24266	drown
 24311	drowsily
 24312	drudge
 24313	drum
@@ -2095,7 +2028,6 @@
 24626	eggnog
 24631	eggplant
 24632	eggshell
-24633	egomaniac
 24634	egotism
 24635	egotistic
 24636	either
@@ -2142,11 +2074,9 @@
 25145	embattled
 25146	embellish
 25151	ember
-25152	embezzle
 25153	emblaze
 25154	emblem
 25155	embody
-25156	embolism
 25161	emboss
 25162	embroider
 25163	emcee
@@ -2243,7 +2173,6 @@
 25435	entire
 25436	entitle
 25441	entity
-25442	entomb
 25443	entourage
 25444	entrap
 25445	entree
@@ -2264,9 +2193,6 @@
 25512	epidemic
 25513	epidermal
 25514	epidermis
-25515	epidural
-25516	epilepsy
-25521	epileptic
 25522	epilogue
 25523	epiphany
 25524	episode
@@ -2353,8 +2279,6 @@
 26143	excluding
 26144	exclusion
 26145	exclusive
-26146	excretion
-26151	excretory
 26152	excursion
 26153	excusable
 26154	excusably
@@ -2368,14 +2292,11 @@
 26166	exfoliate
 26211	exhale
 26212	exhaust
-26213	exhume
 26214	exile
 26215	existing
 26216	exit
 26221	exodus
 26222	exonerate
-26223	exorcism
-26224	exorcist
 26225	expand
 26226	expanse
 26231	expansion
@@ -2391,7 +2312,6 @@
 26245	expire
 26246	expiring
 26251	explain
-26252	expletive
 26253	explicit
 26254	explode
 26255	exploit
@@ -2412,7 +2332,6 @@
 26322	exterior
 26323	external
 26324	extinct
-26325	extortion
 26326	extradite
 26331	extras
 26332	extrovert
@@ -2449,7 +2368,6 @@
 26423	fame
 26424	familiar
 26425	family
-26426	famine
 26431	famished
 26432	fanatic
 26433	fancied
@@ -2461,7 +2379,6 @@
 26443	fantasize
 26444	fantastic
 26445	fantasy
-26446	fascism
 26451	fastball
 26452	faster
 26453	fasting
@@ -2476,7 +2393,6 @@
 26466	feast
 26511	federal
 26512	fedora
-26513	feeble
 26514	feed
 26515	feel
 26516	feisty
@@ -2498,7 +2414,6 @@
 26552	festival
 26553	festive
 26554	festivity
-26555	fetal
 26556	fetch
 26561	fever
 26562	fiber
@@ -2542,7 +2457,6 @@
 26664	fiscally
 26665	fit
 26666	five
-31111	flaccid
 31112	flagman
 31113	flagpole
 31114	flagship
@@ -2582,7 +2496,6 @@
 31212	flaxseed
 31213	fled
 31214	fleshed
-31215	fleshy
 31216	flick
 31221	flier
 31222	flight
@@ -2593,7 +2506,6 @@
 31231	flirt
 31232	float
 31233	flock
-31234	flogging
 31235	flop
 31236	floral
 31241	florist
@@ -2613,7 +2525,6 @@
 31263	folk
 31264	follicle
 31265	follow
-31266	fondling
 31311	fondly
 31312	fondness
 31313	fondue
@@ -2696,8 +2607,6 @@
 31523	friend
 31524	frighten
 31525	frightful
-31526	frigidity
-31531	frigidly
 31532	frill
 31533	fringe
 31534	frisbee
@@ -2740,7 +2649,6 @@
 31643	gamma
 31644	gander
 31645	gangly
-31646	gangrene
 31651	gangway
 31652	gap
 31653	garage
@@ -2772,7 +2680,6 @@
 32136	generous
 32141	genetics
 32142	genre
-32143	gentile
 32144	gentleman
 32145	gently
 32146	gents
@@ -2784,7 +2691,6 @@
 32156	geometry
 32161	geranium
 32162	gerbil
-32163	geriatric
 32164	germicide
 32165	germinate
 32166	germless
@@ -2806,7 +2712,6 @@
 32236	giggle
 32241	giggling
 32242	giggly
-32243	gigolo
 32244	gilled
 32245	gills
 32246	gimmick
@@ -2859,7 +2764,6 @@
 32365	glue
 32366	gluten
 32411	glutinous
-32412	glutton
 32413	gnarly
 32414	gnat
 32415	goal
@@ -2872,7 +2776,6 @@
 32426	goldsmith
 32431	golf
 32432	goliath
-32433	gonad
 32434	gondola
 32435	gone
 32436	gong
@@ -2882,7 +2785,6 @@
 32444	goofiness
 32445	goofy
 32446	google
-32451	goon
 32452	gopher
 32453	gore
 32454	gorged
@@ -2934,7 +2836,6 @@
 32612	gravel
 32613	graveness
 32614	graves
-32615	graveyard
 32616	gravitate
 32621	gravity
 32622	gravy
@@ -2971,7 +2872,6 @@
 33114	groove
 33115	grooving
 33116	groovy
-33121	grope
 33122	ground
 33123	grouped
 33124	grout
@@ -3017,7 +2917,6 @@
 33232	gutter
 33233	guy
 33234	guzzler
-33235	gyration
 33236	habitable
 33241	habitant
 33242	habitat
@@ -3048,7 +2947,6 @@
 33323	handclap
 33324	handclasp
 33325	handcraft
-33326	handcuff
 33331	handed
 33332	handful
 33333	handgrip
@@ -3087,7 +2985,6 @@
 33434	happy
 33435	harbor
 33436	hardcopy
-33441	hardcore
 33442	hardcover
 33443	harddisk
 33444	hardened
@@ -3125,16 +3022,13 @@
 33536	hatchet
 33541	hatching
 33542	hatchling
-33543	hate
 33544	hatless
-33545	hatred
 33546	haunt
 33551	haven
 33552	hazard
 33553	hazelnut
 33554	hazily
 33555	haziness
-33556	hazing
 33561	hazy
 33562	headache
 33563	headband
@@ -3155,7 +3049,6 @@
 33626	headroom
 33631	headscarf
 33632	headset
-33633	headsman
 33634	headstand
 33635	headstone
 33636	headway
@@ -3211,7 +3104,6 @@
 34162	humbling
 34163	humbly
 34164	humid
-34165	humiliate
 34166	humility
 34211	humming
 34212	hummus
@@ -3219,15 +3111,11 @@
 34214	humorist
 34215	humorless
 34216	humorous
-34221	humpback
-34222	humped
 34223	humvee
-34224	hunchback
 34225	hundredth
 34226	hunger
 34231	hungrily
 34232	hungry
-34233	hunk
 34234	hunter
 34235	hunting
 34236	huntress
@@ -3262,7 +3150,6 @@
 34325	hypnotist
 34326	hypnotize
 34331	hypocrisy
-34332	hypocrite
 34333	ibuprofen
 34334	ice
 34335	iciness
@@ -3279,7 +3166,6 @@
 34354	identify
 34355	identity
 34356	ideology
-34361	idiocy
 34362	idiom
 34363	idly
 34364	igloo
@@ -3307,8 +3193,6 @@
 34443	immovably
 34444	immunity
 34445	immunize
-34446	impaired
-34451	impale
 34452	impart
 34453	impatient
 34454	impeach
@@ -3330,9 +3214,6 @@
 34522	importer
 34523	impose
 34524	imposing
-34525	impotence
-34526	impotency
-34531	impotent
 34532	impound
 34533	imprecise
 34534	imprint
@@ -3386,7 +3267,6 @@
 34665	jargon
 34666	jarring
 35111	jasmine
-35112	jaundice
 35113	jaunt
 35114	java
 35115	jawed
@@ -3499,7 +3379,6 @@
 35416	kinship
 35421	kinsman
 35422	kinswoman
-35423	kissable
 35424	kisser
 35425	kissing
 35426	kitchen
@@ -3511,7 +3390,6 @@
 35436	knapsack
 35441	knee
 35442	knelt
-35443	knickers
 35444	knoll
 35445	koala
 35446	kooky
@@ -3528,7 +3406,6 @@
 35465	ladies
 35466	ladle
 35511	ladybug
-35512	ladylike
 35513	lagged
 35514	lagging
 35515	lagoon
@@ -3545,7 +3422,6 @@
 35534	landlord
 35535	landmark
 35536	landmass
-35541	landmine
 35542	landowner
 35543	landscape
 35544	landside
@@ -3577,7 +3453,6 @@
 35631	laurel
 35632	lavender
 35633	lavish
-35634	laxative
 35635	lazily
 35636	laziness
 35641	lazy
@@ -3618,7 +3493,6 @@
 36136	liberty
 36141	librarian
 36142	library
-36143	licking
 36144	licorice
 36145	lid
 36146	life
@@ -3639,7 +3513,6 @@
 36213	limes
 36214	limit
 36215	limping
-36216	limpness
 36221	line
 36222	lingo
 36223	linguini
@@ -3654,7 +3527,6 @@
 36236	liquefy
 36241	liqueur
 36242	liquid
-36243	lisp
 36244	list
 36245	litigate
 36246	litigator
@@ -3669,8 +3541,6 @@
 36263	lividly
 36264	living
 36265	lizard
-36266	lubricant
-36311	lubricate
 36312	lucid
 36313	luckily
 36314	luckiness
@@ -3686,7 +3556,6 @@
 36332	lumpiness
 36333	lumping
 36334	lumpish
-36335	lunacy
 36336	lunar
 36341	lunchbox
 36342	luncheon
@@ -3695,16 +3564,11 @@
 36345	lung
 36346	lurch
 36351	lure
-36352	luridness
 36353	lurk
 36354	lushly
 36355	lushness
 36356	luster
-36361	lustfully
-36362	lustily
-36363	lustiness
 36364	lustrous
-36365	lusty
 36366	luxurious
 36411	luxury
 36412	lying
@@ -3733,7 +3597,6 @@
 36451	magnitude
 36452	magnolia
 36453	mahogany
-36454	maimed
 36455	majestic
 36456	majesty
 36461	majorette
@@ -3742,11 +3605,9 @@
 36464	maker
 36465	makeshift
 36466	making
-36511	malformed
 36512	malt
 36513	mama
 36514	mammal
-36515	mammary
 36516	mammogram
 36521	manager
 36522	managing
@@ -3756,18 +3617,14 @@
 36526	mandatory
 36531	mandolin
 36532	manger
-36533	mangle
 36534	mango
 36535	mangy
-36536	manhandle
 36541	manhole
-36543	manhunt
 36544	manicotti
 36545	manicure
 36546	manifesto
 36551	manila
 36552	mankind
-36554	manliness
 36556	manmade
 36561	manned
 36563	manor
@@ -3785,7 +3642,6 @@
 36623	march
 36624	mardi
 36625	margarine
-36626	margarita
 36631	margin
 36632	marigold
 36633	marina
@@ -3805,7 +3661,6 @@
 36656	mascot
 36662	mashed
 36663	mashing
-36664	massager
 36665	masses
 36666	massive
 41111	mastiff
@@ -3819,7 +3674,6 @@
 41123	maternal
 41124	maternity
 41125	math
-41126	mating
 41131	matriarch
 41132	matrimony
 41133	matrix
@@ -3836,12 +3690,9 @@
 41152	maybe
 41153	mayday
 41154	mayflower
-41155	moaner
-41156	moaning
 41161	mobile
 41162	mobility
 41163	mobilize
-41164	mobster
 41165	mocha
 41166	mocker
 41211	mockup
@@ -3869,7 +3720,6 @@
 41245	moneyless
 41246	moneywise
 41251	mongoose
-41252	mongrel
 41253	monitor
 41254	monkhood
 41255	monogamy
@@ -3890,30 +3740,23 @@
 41322	moody
 41323	mooing
 41324	moonbeam
-41325	mooned
 41326	moonlight
 41331	moonlike
 41332	moonlit
 41333	moonrise
 41334	moonscape
-41335	moonshine
 41336	moonstone
 41341	moonwalk
 41342	mop
 41343	morale
 41344	morality
 41345	morally
-41346	morbidity
-41351	morbidly
-41352	morphine
 41353	morphing
 41354	morse
 41355	mortality
 41356	mortally
-41361	mortician
 41362	mortified
 41363	mortify
-41364	mortuary
 41365	mosaic
 41366	mossy
 41411	most
@@ -3962,7 +3805,6 @@
 41522	mummified
 41523	mummify
 41524	mummy
-41525	mumps
 41526	munchkin
 41531	mundane
 41532	municipal
@@ -3989,9 +3831,6 @@
 41565	mutable
 41566	mutate
 41611	mutation
-41612	mute
-41613	mutilated
-41614	mutilator
 41615	mutiny
 41616	mutt
 41621	mutual
@@ -4020,7 +3859,6 @@
 41661	nativity
 41662	natural
 41663	nature
-41664	naturist
 41665	nautical
 41666	navigate
 42111	navigator
@@ -4038,29 +3876,24 @@
 42131	negation
 42132	negative
 42133	neglector
-42134	negligee
 42135	negligent
 42136	negotiate
 42141	nemeses
 42142	nemesis
 42143	neon
 42144	nephew
-42145	nerd
 42146	nervous
 42151	nervy
 42152	nest
 42153	net
 42154	neurology
 42155	neuron
-42156	neurosis
-42161	neurotic
 42162	neuter
 42163	neutron
 42164	never
 42165	next
 42166	nibble
 42211	nickname
-42212	nicotine
 42213	niece
 42214	nifty
 42215	nimble
@@ -4088,7 +3921,6 @@
 42253	nursery
 42254	nursing
 42255	nurture
-42256	nutcase
 42261	nutlike
 42262	nutmeg
 42263	nutrient
@@ -4103,7 +3935,6 @@
 42316	oat
 42321	obedience
 42322	obedient
-42323	obituary
 42324	object
 42325	obligate
 42326	obliged
@@ -4139,7 +3970,6 @@
 42416	octane
 42421	october
 42422	octopus
-42423	ogle
 42424	oil
 42425	oink
 42426	ointment
@@ -4180,14 +4010,11 @@
 42525	operation
 42526	operative
 42531	operator
-42532	opium
 42533	opossum
 42534	opponent
 42535	oppose
 42536	opposing
 42541	opposite
-42542	oppressed
-42543	oppressor
 42544	opt
 42545	opulently
 42546	osmosis
@@ -4247,7 +4074,6 @@
 43116	outweigh
 43121	outwit
 43122	oval
-43123	ovary
 43124	oven
 43125	overact
 43126	overall
@@ -4292,7 +4118,6 @@
 43234	overlay
 43235	overload
 43236	overlook
-43241	overlord
 43242	overlying
 43243	overnight
 43244	overpass
@@ -4382,7 +4207,6 @@
 43465	pantomime
 43466	pantry
 43511	pants
-43512	pantyhose
 43513	paparazzi
 43514	papaya
 43515	paper
@@ -4395,9 +4219,6 @@
 43526	paragraph
 43531	parakeet
 43532	paralegal
-43533	paralyses
-43534	paralysis
-43535	paralyze
 43536	paramedic
 43541	parameter
 43542	paramount
@@ -4414,7 +4235,6 @@
 43561	parkway
 43562	parlor
 43563	parmesan
-43564	parole
 43565	parrot
 43566	parsley
 43611	parsnip
@@ -4466,7 +4286,6 @@
 44125	pavestone
 44126	pavilion
 44131	paving
-44132	pawing
 44133	payable
 44134	payback
 44135	paycheck
@@ -4491,7 +4310,6 @@
 44166	pelican
 44211	pellet
 44212	pelt
-44213	pelvis
 44214	penalize
 44215	penalty
 44216	pencil
@@ -4516,7 +4334,6 @@
 44251	perfectly
 44252	perfume
 44253	periscope
-44254	perish
 44255	perjurer
 44256	perjury
 44261	perkiness
@@ -4525,7 +4342,6 @@
 44264	peroxide
 44265	perpetual
 44266	perplexed
-44311	persecute
 44312	persevere
 44313	persuaded
 44314	persuader
@@ -4584,7 +4400,6 @@
 44443	playing
 44444	playlist
 44445	playmaker
-44446	playmate
 44451	playoff
 44452	playpen
 44453	playroom
@@ -4624,13 +4439,10 @@
 44551	pointless
 44552	pointy
 44553	poise
-44554	poison
-44555	poker
 44556	poking
 44561	polar
 44562	police
 44563	policy
-44564	polio
 44565	polish
 44566	politely
 44611	polka
@@ -4688,8 +4500,6 @@
 45135	powdering
 45136	powdery
 45141	power
-45142	powwow
-45143	pox
 45144	praising
 45145	prance
 45146	prancing
@@ -4720,7 +4530,6 @@
 45235	premiere
 45236	premises
 45241	premium
-45242	prenatal
 45243	preoccupy
 45244	preorder
 45245	prepaid
@@ -4763,7 +4572,6 @@
 45346	print
 45351	prior
 45352	prism
-45354	prissy
 45355	pristine
 45356	privacy
 45361	private
@@ -4836,12 +4644,8 @@
 45561	provoking
 45562	provolone
 45563	prowess
-45564	prowler
-45565	prowling
 45566	proximity
 45611	proxy
-45613	prude
-45614	prudishly
 45615	prune
 45616	pruning
 45621	pry
@@ -4859,7 +4663,6 @@
 45641	pulverize
 45642	puma
 45643	pumice
-45644	pummel
 45645	punch
 45646	punctual
 45651	punctuate
@@ -4873,7 +4676,6 @@
 45666	purely
 46111	pureness
 46112	purgatory
-46113	purge
 46114	purging
 46115	purifier
 46116	purify
@@ -4981,7 +4783,6 @@
 46413	ranging
 46414	ranked
 46415	ranking
-46416	ransack
 46421	ranting
 46422	rants
 46423	rare
@@ -4989,12 +4790,10 @@
 46425	rascal
 46426	rash
 46431	rasping
-46432	ravage
 46433	raven
 46434	ravine
 46435	raving
 46436	ravioli
-46441	ravishing
 46442	reabsorb
 46443	reach
 46444	reacquire
@@ -5226,9 +5025,7 @@
 51463	reps
 51464	reptile
 51465	reptilian
-51466	repugnant
 51511	repulsion
-51512	repulsive
 51513	repurpose
 51514	reputable
 51515	reputably
@@ -5375,7 +5172,6 @@
 52312	rising
 52313	risk
 52314	risotto
-52315	ritalin
 52316	ritzy
 52321	rival
 52322	riverbank
@@ -5387,7 +5183,6 @@
 52332	roamer
 52333	roaming
 52334	roast
-52335	robbing
 52336	robe
 52341	robin
 52342	robotics
@@ -5412,7 +5207,6 @@
 52413	rotten
 52414	rotting
 52415	rotunda
-52416	roulette
 52421	rounding
 52422	roundish
 52423	roundness
@@ -5423,11 +5217,8 @@
 52432	rover
 52433	roving
 52434	royal
-52435	rubbed
 52436	rubber
-52441	rubbing
 52442	rubble
-52443	rubdown
 52444	ruby
 52445	ruckus
 52446	rudder
@@ -5443,7 +5234,6 @@
 52464	runner
 52465	running
 52466	runny
-52511	runt
 52512	runway
 52513	rupture
 52514	rural
@@ -5470,8 +5260,6 @@
 52551	saffron
 52552	saga
 52553	sage
-52554	sagging
-52555	saggy
 52556	said
 52561	saint
 52562	sake
@@ -5535,7 +5323,6 @@
 53136	sauciness
 53141	saucy
 53142	sauna
-53143	savage
 53144	savanna
 53145	saved
 53146	savings
@@ -5551,7 +5338,6 @@
 53164	scaling
 53165	scallion
 53166	scallop
-53211	scalping
 53212	scam
 53213	scandal
 53214	scanner
@@ -5574,7 +5360,6 @@
 53243	scheme
 53244	scheming
 53245	schilling
-53246	schnapps
 53251	scholar
 53252	science
 53253	scientist
@@ -5594,8 +5379,6 @@
 53315	scoring
 53316	scorn
 53321	scorpion
-53322	scotch
-53323	scoundrel
 53324	scoured
 53325	scouring
 53326	scouting
@@ -5607,7 +5390,6 @@
 53336	scrambler
 53341	scrap
 53342	scratch
-53343	scrawny
 53344	screen
 53345	scribble
 53346	scribe
@@ -5626,7 +5408,6 @@
 53411	scuff
 53412	sculptor
 53413	sculpture
-53414	scurvy
 53415	scuttle
 53416	secluded
 53421	secluding
@@ -5711,7 +5492,6 @@
 53645	shame
 53646	shampoo
 53651	shamrock
-53652	shank
 53653	shanty
 53654	shape
 53655	shaping
@@ -5783,7 +5563,6 @@
 54245	showroom
 54246	showy
 54251	shrank
-54252	shrapnel
 54253	shredder
 54254	shredding
 54255	shrewdly
@@ -5806,7 +5585,6 @@
 54324	shush
 54325	shut
 54326	shy
-54331	siamese
 54332	siberian
 54333	sibling
 54334	siding
@@ -5839,7 +5617,6 @@
 54421	singular
 54422	sinister
 54423	sinless
-54424	sinner
 54425	sinuous
 54426	sip
 54431	siren
@@ -5881,11 +5658,9 @@
 54531	skimmed
 54532	skimmer
 54533	skimming
-54534	skimpily
 54535	skincare
 54541	skinless
 54542	skinning
-54544	skintight
 54545	skipper
 54546	skipping
 54551	skirmish
@@ -5899,17 +5674,13 @@
 54563	skyward
 54564	slab
 54565	slacked
-54566	slacker
 54611	slacking
 54612	slackness
 54613	slacks
 54615	slam
 54616	slander
 54621	slang
-54622	slapping
 54623	slapstick
-54624	slashed
-54625	slashing
 54626	slate
 54631	slather
 54632	slaw
@@ -5949,7 +5720,6 @@
 55126	slouchy
 55131	sludge
 55132	slug
-55133	slum
 55134	slurp
 55135	slush
 55136	sly
@@ -5972,15 +5742,11 @@
 55165	smoked
 55166	smokeless
 55211	smokiness
-55212	smoking
 55213	smoky
 55214	smolder
 55215	smooth
-55216	smother
 55221	smudge
 55222	smudgy
-55223	smuggler
-55224	smuggling
 55225	smugly
 55226	smugness
 55231	snack
@@ -6066,7 +5832,6 @@
 55443	spinner
 55444	spinning
 55445	spinout
-55446	spinster
 55451	spiny
 55452	spiral
 55453	spirited
@@ -6152,7 +5917,6 @@
 55665	squiggly
 55666	squint
 56111	squire
-56112	squirt
 56113	squishier
 56114	squishy
 56115	stability
@@ -6197,8 +5961,6 @@
 56225	startle
 56226	startling
 56231	startup
-56232	starved
-56233	starving
 56234	stash
 56235	state
 56236	static
@@ -6227,9 +5989,6 @@
 56315	stencil
 56316	step
 56321	stereo
-56322	sterile
-56323	sterility
-56324	sterilize
 56325	sterling
 56326	sternness
 56331	sternum
@@ -6265,10 +6024,8 @@
 56421	stonewall
 56422	stoneware
 56423	stonework
-56424	stoning
 56425	stony
 56426	stood
-56431	stooge
 56433	stoop
 56434	stoplight
 56435	stoppable
@@ -6293,7 +6050,6 @@
 56466	straining
 56511	strangely
 56512	stranger
-56513	strangle
 56514	strategic
 56515	strategy
 56516	stratus
@@ -6408,10 +6164,8 @@
 61221	sudoku
 61222	suds
 61223	sufferer
-61224	suffering
 61225	suffice
 61226	suffix
-61231	suffocate
 61232	suffrage
 61233	sugar
 61234	suggest
@@ -6428,7 +6182,6 @@
 61253	sullen
 61254	sulphate
 61255	sulphuric
-61256	sultry
 61261	superbowl
 61262	superglue
 61263	superhero
@@ -6442,7 +6195,6 @@
 61315	supplier
 61316	supply
 61321	support
-61322	supremacy
 61323	supreme
 61324	surcharge
 61325	surely
@@ -6495,7 +6247,6 @@
 61444	swimming
 61445	swimsuit
 61446	swimwear
-61451	swinger
 61452	swinging
 61453	swipe
 61454	swirl
@@ -6605,7 +6356,6 @@
 62151	thicken
 62152	thicket
 62153	thickness
-62154	thieving
 62155	thievish
 62161	thimble
 62162	thing
@@ -6621,7 +6371,6 @@
 62224	thousand
 62225	thrash
 62226	thread
-62231	threaten
 62232	threefold
 62233	thrift
 62234	thrill
@@ -6629,7 +6378,6 @@
 62236	thriving
 62241	throat
 62243	throng
-62244	throttle
 62245	throwaway
 62246	throwback
 62251	thrower
@@ -6653,7 +6401,6 @@
 62321	tightly
 62322	tightness
 62323	tightrope
-62324	tightwad
 62325	tigress
 62326	tile
 62331	tiling
@@ -6695,7 +6442,6 @@
 62431	trailing
 62432	trailside
 62433	train
-62434	traitor
 62435	trance
 62436	tranquil
 62441	transfer
@@ -6719,7 +6465,6 @@
 62511	treachery
 62512	treading
 62513	treadmill
-62514	treason
 62515	treat
 62516	treble
 62521	tree
@@ -6733,7 +6478,6 @@
 62533	triage
 62534	trial
 62535	triangle
-62536	tribesman
 62541	tribunal
 62542	tribune
 62543	tributary
@@ -6753,7 +6497,6 @@
 62565	trifocals
 62566	trillion
 62611	trilogy
-62612	trimester
 62613	trimmer
 62614	trimming
 62615	trimness
@@ -6900,11 +6643,9 @@
 63434	uncured
 63435	uncurious
 63436	uncurled
-63441	uncut
 63442	undamaged
 63443	undated
 63444	undaunted
-63445	undead
 63446	undecided
 63451	undefined
 63453	underarm
@@ -6992,7 +6733,6 @@
 64123	unheated
 64124	unhelpful
 64125	unhidden
-64126	unhinge
 64131	unhitched
 64133	unhook
 64134	unicorn
@@ -7037,8 +6777,6 @@
 64245	unloader
 64246	unlocked
 64251	unlocking
-64252	unlovable
-64253	unloved
 64254	unlovely
 64255	unloving
 64256	unluckily
@@ -7124,7 +6862,6 @@
 64516	unselfish
 64521	unsent
 64522	unsettled
-64523	unshackle
 64524	unshaken
 64525	unshaved
 64526	unshaven
@@ -7201,7 +6938,6 @@
 65133	unwashed
 65134	unwatched
 65135	unweave
-65136	unwed
 65143	unwieldy
 65144	unwilling
 65145	unwind
@@ -7210,14 +6946,12 @@
 65153	unworldly
 65154	unworn
 65155	unworried
-65156	unworthy
 65161	unwound
 65162	unwoven
 65163	unwrapped
 65164	unwritten
 65165	unzip
 65166	upbeat
-65211	upchuck
 65212	upcoming
 65213	upcountry
 65214	update
@@ -7259,8 +6993,6 @@
 65314	urgency
 65315	urgent
 65316	urging
-65321	urologist
-65322	urology
 65323	usable
 65324	usage
 65325	useable
@@ -7280,8 +7012,6 @@
 65351	vacate
 65352	vacation
 65353	vagabond
-65354	vagrancy
-65355	vagrantly
 65356	vaguely
 65361	vagueness
 65362	valiant
@@ -7388,7 +7118,6 @@
 65652	vivacious
 65653	vividly
 65654	vividness
-65655	vixen
 65656	vocalist
 65661	vocalize
 65662	vocally
@@ -7492,7 +7221,6 @@
 66344	willow
 66345	willpower
 66346	wilt
-66351	wimp
 66352	wince
 66353	wincing
 66354	wind
@@ -7573,7 +7301,6 @@
 66611	yelp
 66612	yen
 66613	yesterday
-66614	yiddish
 66615	yield
 66616	yin
 66621	yippee
