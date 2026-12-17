@@ -12,7 +12,14 @@ CREATE TABLE IF NOT EXISTS accounts (
     phone TEXT,
     is_admin BOOLEAN NOT NULL DEFAULT false,
     approved BOOLEAN NOT NULL DEFAULT false,
-    pending BOOLEAN NOT NULL DEFAULT true
+    pending BOOLEAN NOT NULL DEFAULT true,
+    -- Which emails this person wants (see emails.py). The last two only matter for admins.
+    notify_new_event BOOLEAN NOT NULL DEFAULT true,
+    notify_rsvp BOOLEAN NOT NULL DEFAULT true,
+    notify_changes BOOLEAN NOT NULL DEFAULT true,
+    notify_reminder BOOLEAN NOT NULL DEFAULT true,
+    notify_admin_signup BOOLEAN NOT NULL DEFAULT true,
+    notify_admin_hours BOOLEAN NOT NULL DEFAULT false
 );
 
 -- Stores volunteer events, with schedules in New York local time
@@ -92,6 +99,7 @@ CREATE TABLE IF NOT EXISTS notifications (
     body TEXT NOT NULL DEFAULT '',
     link TEXT NOT NULL DEFAULT '',
     event_id INTEGER REFERENCES events(event_id) ON DELETE SET NULL,
+    post_id INTEGER REFERENCES posts(post_id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     read_at TIMESTAMPTZ
 );
@@ -100,3 +108,23 @@ CREATE INDEX IF NOT EXISTS notifications_unread ON notifications (user_id) WHERE
 CREATE INDEX IF NOT EXISTS notifications_latest ON notifications (user_id, created_at DESC);
 
 COMMIT;
+
+-- App-wide settings as key/value text, e.g. emails_enabled = 'true' or 'false'
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+-- Day-before reminder emails already sent, so each person gets one per event
+CREATE TABLE IF NOT EXISTS reminders_sent (
+    user_id INTEGER NOT NULL REFERENCES accounts(user_id) ON DELETE CASCADE,
+    event_id INTEGER NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+    sent_at TIMESTAMP NOT NULL,
+    PRIMARY KEY (user_id, event_id)
+);
+
+-- When each background task (reminders, weekly digest) last ran
+CREATE TABLE IF NOT EXISTS task_runs (
+    name TEXT PRIMARY KEY,
+    last_run TIMESTAMP NOT NULL
+);
