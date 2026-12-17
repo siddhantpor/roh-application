@@ -561,3 +561,9 @@ h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px ti
 /* Two dates or times side by side; they stack if the year would be cut off */
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); column-gap: 8px; }
 .form-row input { padding: 0 6px; }
+
+/* Email notification settings on My Profile */
+.email-prefs { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--light-gray, #e5e5e5); }
+.box-subtitle { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+.check-field { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 14px; }
+.check-field input { margin-top: 3px; flex-shrink: 0; }

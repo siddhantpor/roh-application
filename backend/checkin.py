@@ -8,6 +8,7 @@ from pathlib import Path
 import flask
 import auth
 import databasepostgresql as database
+import emails
 import notifications
 import utils
 
@@ -106,6 +107,7 @@ def handle_member_checkout(event_id):
             'You already checked out of this event.')
 
     notifications.hours_to_review(user['display_name'] or user['email'], event)
+    emails.hours_to_review(user['display_name'] or user['email'], event)
     if is_late:
         flask.flash(f"Checked out of {event['event_title']}. Waiting for admin approval.")
         return flask.redirect(flask.url_for('member_events'))

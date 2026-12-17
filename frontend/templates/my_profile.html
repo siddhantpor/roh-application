@@ -37,6 +37,27 @@
         <p id="phone-hint" class="box-facts">For numbers outside the U.S., start with + and the country code</p>
         <button type="submit" class="button button-yellow form-submit">Save</button>
       </form>
+      {% set prefs = prefs|default({}) %}
+      <form action="/my-profile/emails" method="post" class="email-prefs">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="box-subtitle">Email notifications</h2>
+        {% if current_user.is_admin %}
+          <label class="check-field">
+            <input type="checkbox" name="emails_enabled" {% if emails_on %}checked{% endif %}>
+            Send email notifications (applies to everyone; when off, nothing is emailed and the app only logs what it would have sent)
+          </label>
+        {% endif %}
+        <p class="box-facts">Email me when:</p>
+        <label class="check-field"><input type="checkbox" name="notify_new_event" {% if prefs.notify_new_event %}checked{% endif %}> a new event is posted</label>
+        <label class="check-field"><input type="checkbox" name="notify_rsvp" {% if prefs.notify_rsvp %}checked{% endif %}> I RSVP to an event</label>
+        <label class="check-field"><input type="checkbox" name="notify_changes" {% if prefs.notify_changes %}checked{% endif %}> an event I RSVP'd to changes</label>
+        <label class="check-field"><input type="checkbox" name="notify_reminder" {% if prefs.notify_reminder %}checked{% endif %}> an event I RSVP'd to is tomorrow</label>
+        {% if current_user.is_admin %}
+          <label class="check-field"><input type="checkbox" name="notify_admin_signup" {% if prefs.notify_admin_signup %}checked{% endif %}> a new volunteer signs up and needs approval</label>
+          <label class="check-field"><input type="checkbox" name="notify_admin_hours" {% if prefs.notify_admin_hours %}checked{% endif %}> a volunteer checks out and their hours need review</label>
+        {% endif %}
+        <button type="submit" class="button button-yellow form-submit">Save email settings</button>
+      </form>
       <form action="/logout" method="post" class="box-buttons">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="button">Log out</button>
