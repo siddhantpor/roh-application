@@ -430,4 +430,4 @@ class TestAuth(unittest.TestCase):
         self.assertIn('user_id', self.session())
 
 if __name__ == '__main__':
-    unittest.main(verbosity=2, module='testauth')
+    unittest.main(verbosity=2, module='test_auth')
