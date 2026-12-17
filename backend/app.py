@@ -389,11 +389,13 @@ def _validate_event(form):
         if len(form[key]) > limit:
             errors[key] = f'{label} must be {limit:,} characters or fewer.'
 
+    date = None
     if not form['date']:
         errors['date'] = 'Select an event date.'
     else:
         try:
-            if datetime.date.fromisoformat(form['date']) < utils.today():
+            date = datetime.date.fromisoformat(form['date'])
+            if date < utils.today():
                 errors['date'] = 'Select a date on or after today.'
         except ValueError:
             errors['date'] = 'Enter a valid date.'
@@ -410,6 +412,9 @@ def _validate_event(form):
         errors['end_time'] = 'Enter a valid end time.'
     elif start_time is not None and end_time <= start_time:
         errors['end_time'] = 'End time must be after the start time.'
+    elif date is not None and 'date' not in errors and _has_ended(
+        {'event_date': date.isoformat(), 'end_time': end_time.isoformat()}):
+        errors['end_time'] = 'End time must be in the future.'
     return errors
 
 

@@ -160,7 +160,7 @@ class TestEventCreation(unittest.TestCase):
         self.assertEqual(self.db.events, before)
 
     def test_admin_permissions(self):
-        for path, heading in (('/admin/events/create', 'Create an Event'),
+        for path, heading in (('/admin/events/create', 'Create Event'),
                               (self.edit_path, 'Edit Event')):
             with self.subTest(path=path):
                 response = self.client.get(path)
@@ -302,6 +302,14 @@ class TestEventCreation(unittest.TestCase):
             self.assert_rejected({'end_time': end_time}, 'End time must be after the start time.')
         self.assertEqual(self.create(end_time='10:01').status_code, 302)
         self.assertEqual(self.edit(end_time='10:01').status_code, 302)
+
+    def test_end_time_in_future(self):
+        with mock.patch.object(roh, 'datetime', wraps=datetime) as mock_datetime:
+            mock_datetime.datetime.now.return_value = datetime.datetime(2099, 6, 1, 11, 0, tzinfo=utils.LOCAL_TIMEZONE)
+            for end_time in ('10:59', '11:00'):
+                self.assert_rejected({'end_time': end_time}, 'End time must be in the future.')
+            self.assertEqual(self.create(end_time='11:01').status_code, 302)
+            self.assertEqual(self.edit(end_time='11:01').status_code, 302)
 
     def test_text_length_limits(self):
         for field, column, limit, msg in (
