@@ -57,6 +57,10 @@ def handle_member_checkin(event_id):
     if event is None:
         flask.abort(404)
 
+    if _has_ended(event):
+        flask.flash('This event has ended, so you can no longer check in.')
+        return flask.redirect(flask.url_for('member_events'))
+
     if database.get_rsvp(user_id, event_id) is not True:
         return _redirect_to_event_card(event_id,
             'You can only check in to events you\'re attending. '
@@ -145,6 +149,9 @@ def handle_admin_codes(event_id):
     event = database.get_event(event_id)
     if event is None:
         flask.abort(404)
+    if _has_ended(event):
+        flask.flash('This event has ended, so its codes can no longer be changed.')
+        return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
 
     which = flask.request.form.get('which', 'both')
     if which == 'checkin' and event['checkout_code']:
@@ -324,6 +331,12 @@ def card_state(attendance):
         'checkout_display': checkout_display, 'approved': attendance['approved']}
 
 
+def _has_ended(event):
+    """Return whether the event is over."""
+    event_end = datetime.datetime.fromisoformat(event['event_date'] + 'T' + event['end_time'])
+    return event_end.replace(tzinfo=utils.LOCAL_TIMEZONE) <= _to_local_datetime(_now_utc())
+
+
 def _get_attendance_record(event_id, user_id):
     """Return one member's attendance for an event, or None."""
     for record in database.get_attendance(event_id):
@@ -377,10 +390,10 @@ def _to_utc(local_text):
     """Convert datetime-local input to UTC text, or None if it is invalid."""
     try:
         local = datetime.datetime.fromisoformat(local_text)
-    except ValueError:
+        local = local.replace(tzinfo=utils.LOCAL_TIMEZONE)
+        utc = local.astimezone(datetime.timezone.utc)
+    except (ValueError, OverflowError):  # Overflow: the last hours of the year 9999
         return None
-    local = local.replace(tzinfo=utils.LOCAL_TIMEZONE)
-    utc = local.astimezone(datetime.timezone.utc)
     return utc.replace(microsecond=0, tzinfo=None).isoformat()
 
 

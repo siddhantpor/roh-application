@@ -197,6 +197,16 @@ class TestCommunityBoard(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(len(self.db.posts), 1)
 
+    def test_title_length(self):
+        """Boundary: post titles can be 199 or 200 characters, but not 201."""
+        self.login(ADMIN)
+        for save in (self.create, self.edit):
+            for length, status in ((199, 302), (200, 302), (201, 400)):
+                with self.subTest(save=save.__name__, length=length):
+                    self.assertEqual(save('x' * length, 'Body').status_code, status)
+        self.assertIn('Post title must be 200 characters or fewer.',
+                      self.create('x' * 201, 'Body').get_data(as_text=True))
+
     def test_create_missing_body(self):
         self.login(ADMIN)
         for body in ('', '   ', '\r\n'):

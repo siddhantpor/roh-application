@@ -593,7 +593,8 @@ def member_event_detail(event_id):
     if event is None:
         flask.abort(404)
     rsvp = database.get_rsvp(auth.get_user()['user_id'], event_id)
-    return flask.render_template('event-management/member/event_details.html', event=event, rsvp=rsvp)
+    return flask.render_template('event-management/member/event_details.html', event=event,
+                                 rsvp=rsvp, ended=_has_ended(event))
 
 
 @app.route('/member/events/<int:event_id>/rsvp', methods=['POST'])
@@ -603,8 +604,12 @@ def member_rsvp(event_id):
     answer = flask.request.form.get('rsvp')
     if answer not in ('yes', 'no', 'clear'):
         flask.abort(400, 'Choose a valid RSVP answer.')
-    if database.get_event(event_id) is None:
+    event = database.get_event(event_id)
+    if event is None:
         flask.abort(404)
+    if _has_ended(event):
+        flask.flash('This event has ended, so you can no longer change your response.')
+        return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
 
     user_id = auth.get_user()['user_id']
     if answer == 'clear':

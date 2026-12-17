@@ -16,6 +16,7 @@ import app as roh
 import databasepostgresql as database
 import notifications
 import utils
+from base import BaseTestCase
 
 ADMIN = {'user_id': 1, 'display_name': 'Alice', 'is_admin': True, 'approved': True,
          'auth0_sub': 'auth0|mock_admin', 'username': 'alice'}
@@ -43,6 +44,8 @@ class TestCheckin(unittest.TestCase):
         patches = [
             mock.patch.multiple(database, **self.db),
             mock.patch.object(notifications, 'hours_to_review', mock.Mock()),
+            # 10 AM in New York, during the event
+            mock.patch.object(roh.checkin, '_now_utc', return_value='2026-11-07T15:00:00'),
             mock.patch.dict(roh.app.config, TESTING=True, WTF_CSRF_ENABLED=False)]
         for patch in patches:
             patch.start()
@@ -126,7 +129,7 @@ class TestCheckin(unittest.TestCase):
                 else:
                     self.assertIn('Checked out: 9:00 AM - 12:00 PM · Waiting for admin approval',
                                   registered)
-                    self.assertEqual('Today: Park Cleanup' in registered, day == 7)
+                    self.assertEqual('>Waiting for Approval</h2>' in registered, day != 7)
                 self.assertNotIn('Park Cleanup', other)
 
     def test_hours_notification(self):
@@ -153,6 +156,99 @@ class TestCheckin(unittest.TestCase):
         _, checkin_code, checkout_code = self.db['set_event_codes'].call_args.args
         self.assertNotEqual(checkin_code, 'APPLE12')
         self.assertEqual(checkout_code, 'PEAR34')
+
+
+class TestCheckinDatabase(BaseTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.event_id = self.add_event()
+        self.add_rsvp(self.event_id)
+
+    def enter_code(self, action, code):
+        return self.client.post(f'/member/events/{self.event_id}/handle{action}',
+                                data={'code': code})
+
+    def attendance(self):
+        """Return the saved (is_checkin, time, approved) rows, check-in first."""
+        return self.db.execute('SELECT is_checkin, time, approved FROM attendance '
+                               'ORDER BY is_checkin DESC').fetchall()
+
+    def test_checkin_twice(self):
+        """Path: a second check-in shows an error and keeps the first time."""
+        self.login_as('student')
+        self.enter_code('checkin', 'APPLE12')
+        before = self.attendance()
+        self.assertEqual(len(before), 1)
+        response = self.enter_code('checkin', 'APPLE12')
+        self.assertIn('already+checked+in', response.location)
+        self.assertEqual(self.attendance(), before)
+
+    def test_checkout_twice(self):
+        """Path: a second check-out shows an error and keeps the first time."""
+        self.login_as('student')
+        self.enter_code('checkin', 'APPLE12')
+        self.enter_code('checkout', 'PEAR34')
+        before = self.attendance()
+        self.assertEqual(len(before), 2)
+        response = self.enter_code('checkout', 'PEAR34')
+        self.assertIn('already+checked+out', response.location)
+        self.assertEqual(self.attendance(), before)
+
+    def test_checkin_when_event_ends(self):
+        """Boundary: check-in works one minute before the event ends, but not at the end."""
+        self.login_as('student')
+        # The event ends at 12:00 in New York, which is 16:00 UTC in June
+        for now, rows in (('2099-06-01T16:00:00', 0), ('2099-06-01T15:59:00', 1)):
+            with self.subTest(now=now), \
+                    mock.patch.object(roh.checkin, '_now_utc', return_value=now):
+                self.enter_code('checkin', 'APPLE12')
+                self.assertEqual(len(self.attendance()), rows)
+
+    def test_checkout_after_event_ended(self):
+        """Path: a student who checked in can still check out late."""
+        event_id = self.add_event(date='2026-01-05')
+        self.add_attendance(event_id, '2026-01-05T15:00')
+        self.login_as('student')
+        self.client.post(f'/member/events/{event_id}/handlecheckout', data={'code': 'PEAR34'})
+        self.assertEqual(len(self.attendance()), 2)
+
+    def test_codes_after_event_ended(self):
+        """Path: an ended event keeps its codes, and the admin sees why."""
+        event_id = self.add_event(date='2026-01-05')
+        self.login_as('admin')
+        response = self.client.post(f'/admin/events/{event_id}/handlecodes',
+                                    follow_redirects=True)
+        self.assertIn('This event has ended', response.get_data(as_text=True))
+        codes = self.db.execute('SELECT checkin_code, checkout_code FROM events '
+                                'WHERE event_id = %s', [event_id]).fetchone()
+        self.assertEqual(codes, ('APPLE12', 'PEAR34'))
+
+    def test_edited_checkout_in_year_9999(self):
+        """Regression: the last time the date picker allows crashed the page."""
+        self.add_attendance(self.event_id, '2099-06-01T14:00')
+        self.login_as('admin')
+        response = self.client.post(
+            f"/admin/events/{self.event_id}/hours/{self.users['student']['user_id']}/handleedit",
+            data={'action': 'save', 'checkin_time': '2099-06-01T10:00',
+                  'checkout_time': '9999-12-31T23:59'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json['errors'],
+                         {'checkout_time': 'Enter a valid check-out time.'})
+
+    def test_edited_checkout_must_be_after_checkin(self):
+        """Boundary: check-out one minute before, equal to, and after check-in."""
+        self.add_attendance(self.event_id, '2099-06-01T14:00')
+        self.login_as('admin')
+        url = (f"/admin/events/{self.event_id}/hours/"
+               f"{self.users['student']['user_id']}/handleedit")
+        for checkout, status, rows in (('09:59', 400, 1), ('10:00', 400, 1), ('10:01', 204, 2)):
+            with self.subTest(checkout=checkout):
+                response = self.client.post(url, data={
+                    'action': 'save', 'checkin_time': '2099-06-01T10:00',
+                    'checkout_time': f'2099-06-01T{checkout}'})
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(len(self.attendance()), rows)
 
 
 if __name__ == '__main__':

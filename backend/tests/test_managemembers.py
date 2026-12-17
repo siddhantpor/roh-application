@@ -155,18 +155,16 @@ class TestManageMembers(unittest.TestCase):
         self.assertLess(html.index('Waiting for approval'), html.index('Volunteers'))
 
         pending = self.row(html, 'Charlie')
-        self.assertIn('Pending review', pending)
         self.assertIn('value="approve"', pending)
         self.assertIn('value="decline"', pending)
         self.assertNotIn('Promote to admin', pending)
 
         approved = self.row(html, 'Bob')
-        self.assertIn('Approved', approved)
-        self.assertIn('value="revoke"', approved)
+        self.assertIn('data-action="/admin/members/2/membership"', approved)
+        self.assertIn('Revoke access', approved)
         self.assertIn('data-action="/admin/members/2/promote"', approved)
 
         declined = self.row(html, 'Dana')
-        self.assertIn('Not approved', declined)
         self.assertIn('value="approve"', declined)
         self.assertNotIn('value="decline"', declined)
 

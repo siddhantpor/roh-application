@@ -16,8 +16,12 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="form-field">Name <span class="required">*</span>
           <input name="display_name" type="text" value="{{ display_name }}" autocomplete="name"
-            pattern=".*\S.*" title="Name can't be blank." required>
+            maxlength="100" pattern=".*\S.*" title="Name can't be blank." required
+            {% if name_error %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
         </label>
+        {% if name_error %}
+          <p id="name-error" class="text-red" role="alert">{{ name_error }}</p>
+        {% endif %}
         <button type="submit" class="button button-yellow form-submit">Continue</button>
       </form>
     </section>

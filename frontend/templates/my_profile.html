@@ -20,8 +20,12 @@
         <label class="form-field">Name <span class="required">*</span>
           <input name="display_name" type="text"
             value="{{ display_name|default(current_user.display_name or '') }}" autocomplete="name"
-            pattern=".*\S.*" title="Name can't be blank." required>
+            maxlength="100" pattern=".*\S.*" title="Name can't be blank." required
+            {% if name_error %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
         </label>
+        {% if name_error %}
+          <p id="name-error" class="text-red" role="alert">{{ name_error }}</p>
+        {% endif %}
         <label class="form-field">Phone number
           <input name="phone" type="tel" value="{{ phone|default(current_user.phone or '') }}"
             autocomplete="tel" maxlength="50" aria-describedby="phone-hint{% if phone_error %} phone-error{% endif %}"
