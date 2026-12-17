@@ -28,7 +28,8 @@ New volunteers would create an account, verify their email, and enter their name
 | Database | PostgreSQL hosted on Neon |
 | Authentication | Auth0 |
 | Image storage | Cloudinary |
-| Event location search | Photon |
+| Event location search | GeoAPIfy (Legacy: Photon) |
+| Interactive Map | Leaflet |
 | Hosting | Render |
 
 <img src="docs/images/system-architecture.png" alt="System architecture Diagram" width="800"/>
