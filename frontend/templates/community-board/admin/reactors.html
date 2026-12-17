@@ -4,4 +4,6 @@
     <span class="reactor-name">{{ reactor.name }}</span>
     <span class="reactor-time text-gray">{{ reactor.reacted_at.date().isoformat() | format_short_date }}, {{ reactor.reacted_at.year }}, {{ reactor.reacted_at.strftime('%H:%M') | format_time }}</span>
   </li>
+{% else %}
+  <li>No reactions yet.</li>
 {% endfor %}

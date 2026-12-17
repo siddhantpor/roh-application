@@ -324,7 +324,7 @@ class TestCommunityBoard(unittest.TestCase):
         self.db.reactors = {self.post_id: [
             {'name': 'Alice', 'reaction': 'heart', 'reacted_at': reacted_at},
             {'name': 'Bob', 'reaction': 'rocket', 'reacted_at': reacted_at}]}
-        self.db.add_post(ADMIN['user_id'], 'Post w/ No Reactions', 'Body')
+        empty_id = self.db.add_post(ADMIN['user_id'], 'Post w/ No Reactions', 'Body')
 
         self.login(MEMBER)
         html = self.client.get('/community-board').get_data(as_text=True)
@@ -333,7 +333,7 @@ class TestCommunityBoard(unittest.TestCase):
 
         self.login(ADMIN)
         html = self.client.get('/community-board').get_data(as_text=True)
-        self.assertEqual(html.count('View Reactions'), 1)
+        self.assertEqual(html.count('View Reactions'), 2)
 
         response = self.client.get(reactions_url)
         self.assertEqual(response.status_code, 200)
@@ -342,6 +342,9 @@ class TestCommunityBoard(unittest.TestCase):
         self.assertIn('Bob', html)
         self.assertIn('❤️', html)
         self.assertIn('🚀', html)
+
+        html = self.client.get(f'/admin/community-board/{empty_id}/reactions').get_data(as_text=True)
+        self.assertIn('No reactions yet.', html)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2, module='test_communityboard')

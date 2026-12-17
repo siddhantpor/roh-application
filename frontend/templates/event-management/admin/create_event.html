@@ -69,16 +69,18 @@
           </label>
           {{ field_error('cert_description') }}
 
-          {% if event and event.graphic_link %}
-            <img class="event-poster" src="{{ event.graphic_link }}" alt="Current poster for {{ event.event_title }}">
-            <label><input type="checkbox" name="remove_poster" id="remove-flyer" value="yes"> Remove current flyer</label>
-          {% endif %}
-          <label class="form-field">{{ 'Replace Flyer' if event else 'Event Flyer' }}
+          <label class="form-field">Event Flyer
             <input type="file" name="flyer" id="flyer" accept="image/jpeg,image/png,image/webp"
               aria-describedby="flyer-limits flyer-error">
           </label>
           <p id="flyer-limits" class="box-facts">JPEG, PNG, or WebP, up to {{ config.IMAGE_MAX_MB }} MB and 25 megapixels.</p>
           {{ field_error('flyer') }}
+          {# Shows the flyer the event will have once the form is saved #}
+          <div id="flyer-preview" data-current="{{ event.graphic_link or '' if event else '' }}" hidden>
+            <img class="event-poster" alt="Event flyer preview">
+            <button type="button" id="remove-flyer" class="button">Remove Flyer</button>
+          </div>
+          <input type="hidden" name="remove_poster" id="remove-poster">
 
           <button type="submit" class="button button-yellow form-submit">{{ 'Save Changes' if event else 'Create Event' }}</button>
         </form>
@@ -113,7 +115,9 @@
       const startTime = document.querySelector('#start-time');
       const endTime = document.querySelector('#end-time');
       const flyer = document.querySelector('#flyer');
-      const removeFlyer = document.querySelector('#remove-flyer'); // only there if the event has a flyer
+      const flyerPreview = document.querySelector('#flyer-preview');
+      const flyerImage = flyerPreview.querySelector('img');
+      const removePoster = document.querySelector('#remove-poster'); // "yes" removes the saved flyer
       const maxImageMB = {{ config.IMAGE_MAX_MB | tojson }};
 
       // The earliest date allowed is today, in the browser's time zone
@@ -134,13 +138,17 @@
 
       function checkFlyer() {
         const file = flyer.files[0];
-        let message = '';
-        if (file && file.size > maxImageMB * 1024 * 1024) {
-          message = `Choose a flyer up to ${maxImageMB} MB.`;
-        } else if (file && removeFlyer && removeFlyer.checked) {
-          message = 'Choose a new flyer or remove the current one, not both.';
-        }
-        setError(flyer, message);
+        const tooLarge = file && file.size > maxImageMB * 1024 * 1024;
+        setError(flyer, tooLarge ? `Choose a flyer up to ${maxImageMB} MB.` : '');
+      }
+
+      // Show the new flyer if one is chosen, or the saved one unless it was removed
+      function showFlyer() {
+        const file = flyer.files[0];
+        const savedFlyer = removePoster.value ? '' : flyerPreview.dataset.current;
+        URL.revokeObjectURL(flyerImage.src);
+        flyerImage.src = file ? URL.createObjectURL(file) : savedFlyer;
+        flyerPreview.hidden = !file && !savedFlyer;
       }
 
       // Clear a field's old error once it is edited
@@ -150,8 +158,16 @@
       });
       startTime.addEventListener('change', checkTimes);
       endTime.addEventListener('change', checkTimes);
-      flyer.addEventListener('change', checkFlyer);
-      if (removeFlyer) removeFlyer.addEventListener('change', checkFlyer);
+      flyer.addEventListener('change', () => {
+        checkFlyer();
+        showFlyer();
+      });
+      document.querySelector('#remove-flyer').addEventListener('click', () => {
+        flyer.value = '';
+        removePoster.value = 'yes';
+        checkFlyer();
+        showFlyer();
+      });
 
       // After a failed save, scroll to the first error
       const firstError = form.querySelector('.text-red:not(:empty)');
@@ -164,8 +180,9 @@
         submitButton.disabled = true;
         submitButton.textContent = 'Saving...';
       });
-      // Turn it back on if user returns with the browser's back button
+      // Runs on page load, and when the user returns with the browser's back button
       window.addEventListener('pageshow', () => {
+        showFlyer();
         submitButton.disabled = false;
         submitButton.textContent = submitLabel;
       });
