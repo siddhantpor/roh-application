@@ -357,8 +357,8 @@ class TestEventPosters(unittest.TestCase):
         html = self.client.get(f"/admin/events/{self.event_id}/edit").get_data(
             as_text=True
         )
-        self.assertIn("Current poster for Park Cleanup", html)
-        self.assertIn("Remove current flyer", html)
+        self.assertIn(f'data-current="{self.event()["graphic_link"]}"', html)
+        self.assertIn("Remove Flyer", html)
 
         self.assertEqual(self.edit(title="Renamed Cleanup").status_code, 302)
         self.assertEqual(self.event()["graphic_public_id"], "roh/posters/old")
@@ -375,12 +375,12 @@ class TestEventPosters(unittest.TestCase):
         html = self.client.get(f"/admin/events/{self.event_id}").get_data(as_text=True)
         self.assertNotIn('class="event-poster"', html)
 
-    def test_edit_remove_and_upload_conflict(self):
+    def test_edit_remove_then_upload_replaces_flyer(self):
         response = self.edit(("new.png", image_bytes()), remove_poster="yes")
-        self.assertEqual(response.status_code, 400)
-        self.upload.assert_not_called()
-        self.destroy.assert_not_called()
-        self.assertEqual(self.event()["graphic_public_id"], "roh/posters/old")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.event()["graphic_public_id"], "roh/posters/new")
+        self.destroy.assert_called_once()
+        self.assertEqual(self.destroy.call_args.args[0], "roh/posters/old")
 
     def test_edit_old_flyer_cleanup_failure(self):
         self.destroy.side_effect = CloudinaryError("Service unavailable")

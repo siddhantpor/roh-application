@@ -217,8 +217,6 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
   cursor: pointer;
 }
 
-.post-image-button[hidden] { display: none; }
-
 .post-image-remove { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .post-image-remove input[type="checkbox"] { width: auto; height: auto; }
 
@@ -272,6 +270,7 @@ th, td { padding: 10px; text-align: left; vertical-align: top; }
 .reaction-option {
   width: 40px;
   height: 40px;
+  padding: 0; /* iPhones add side padding that pushes the emoji off-center */
   border: none;
   border-radius: 8px;
   background: none;
@@ -378,7 +377,7 @@ body:has(.board-dialog[open]) {
 .pin-map { height: min(40vh, 320px); border-radius: 6px; isolation: isolate; }
 .pin-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pin-buttons .button { flex: 1 1 auto; padding: 0 6px; } /* all three fit in one row on a phone */
-.pin-buttons .button:disabled { opacity: 0.5; }
+.button:disabled { opacity: 0.5; }
 
 /* Manage Members */
 .member-group > summary { cursor: pointer; }
@@ -547,7 +546,6 @@ h1.box-title, .section-title { font-size: 24px; } /* stands out from the 18px ti
   border: 1px solid var(--gray); border-radius: 6px; background: var(--white);
   font-size: 16px;
 }
-.form-field input[hidden] { display: none; }
 .form-field textarea { height: 100px; padding: 10px 12px; resize: vertical; }
 .form-field input[type="file"] { height: auto; padding: 10px 12px; }
 .form-box { box-sizing: border-box; max-width: 600px; margin-left: auto; margin-right: auto; }

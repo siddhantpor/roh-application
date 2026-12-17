@@ -3,6 +3,7 @@ from urllib.parse import urlencode, urlsplit
 
 import flask
 import phonenumbers
+import requests
 from authlib.integrations.flask_client import OAuth, OAuthError
 
 import databasepostgresql as database
@@ -53,7 +54,17 @@ def _start_login(**params):
         host = 'localhost' + (f':{url.port}' if url.port else '')
         return flask.redirect(url._replace(netloc=host).geturl())
     flask.session['next'] = _safe_next(flask.request.args.get('next'))
-    return oauth.auth0.authorize_redirect(flask.url_for('callback', _external=True), **params)
+    try:
+        return oauth.auth0.authorize_redirect(flask.url_for('callback', _external=True), **params)
+    except requests.RequestException:
+        return _login_unavailable()
+
+
+def _login_unavailable():
+    """Log the error and show a clear message when Auth0 can't be reached."""
+    flask.current_app.logger.exception('Auth0 request failed')
+    return flask.render_template('error.html',
+        message='Login is temporarily unavailable. Please try again.'), 503
 
 
 def login():
@@ -76,6 +87,8 @@ def callback():
         # after logging in, or a stale tab). nothing to do but start over.
         flask.flash('That login link already got used. Please log in again.')
         return flask.redirect('/')
+    except requests.RequestException:
+        return _login_unavailable()
     next_url = _safe_next(flask.session.get('next'))
     flask.session.clear()
     userinfo = token.get('userinfo', {})

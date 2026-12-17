@@ -47,11 +47,9 @@
             <input id="post-images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp"
               aria-describedby="post-image-limits images-error" multiple>
           </label>
-          <p><button type="button" id="add-images" class="button post-image-button" hidden>Add images</button></p>
-          <p id="image-count" class="box-facts" aria-live="polite"></p>
-          <div id="image-previews" class="post-image-previews"></div>
           <p id="post-image-limits" class="box-facts">JPEG, PNG, or WebP. Up to {{ config.POST_MAX_IMAGES }} images per post, {{ config.IMAGE_MAX_MB }} MB each and 25 megapixels or smaller.</p>
           {{ field_error('images') }}
+          <div id="image-previews" class="post-image-previews"></div>
 
           <button type="submit" class="button button-yellow form-submit">{{ 'Save Changes' if post else 'Publish Post' }}</button>
         </form>
@@ -61,17 +59,11 @@
     {% include 'footer.html' %}
       <script>
         const imageInput = document.getElementById('post-images');
-        const addImages = document.getElementById('add-images');
         const previews = document.getElementById('image-previews');
-        const imageCount = document.getElementById('image-count');
         const imageError = document.getElementById('images-error');
         const maxImages = {{ config.POST_MAX_IMAGES | tojson }};
         const maxImageMB = {{ config.IMAGE_MAX_MB | tojson }};
         const selectedImages = [];
-
-        imageInput.hidden = true;
-        addImages.hidden = false;
-        addImages.addEventListener('click', () => imageInput.click());
 
         function updateImages() {
           const files = new DataTransfer();
@@ -82,7 +74,6 @@
             URL.revokeObjectURL(image.src);
           }
           previews.replaceChildren();
-          imageCount.textContent = selectedImages.length + ' images selected';
 
           selectedImages.forEach((file, index) => {
             const preview = document.createElement('div');
@@ -148,15 +139,27 @@
           }
         });
 
+        const submitButton = form.querySelector('.form-submit');
+        const submitLabel = submitButton.textContent;
         form.addEventListener('submit', (event) => {
           if (!validateImages()) {
             event.preventDefault();
             return;
           }
-          if (body.value.trim() || selectedImages.length || keptImageCount()) return;
-          event.preventDefault();
-          bodyError.textContent = 'Include post text, images, or both.';
-          body.focus();
+          if (!body.value.trim() && !selectedImages.length && !keptImageCount()) {
+            event.preventDefault();
+            bodyError.textContent = 'Include post text, images, or both.';
+            body.focus();
+            return;
+          }
+          // Turn the button off while saving
+          submitButton.disabled = true;
+          submitButton.textContent = 'Saving...';
+        });
+        // Turn it back on if user returns with the browser's back button
+        window.addEventListener('pageshow', () => {
+          submitButton.disabled = false;
+          submitButton.textContent = submitLabel;
         });
 
         // After a failed save, scroll to the first error

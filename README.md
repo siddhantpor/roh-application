@@ -1,6 +1,4 @@
-# Rays of Hope Application
-
-<img src="frontend/static/images/logo.png" alt="Rays of Hope logo" width="64" />
+# <img src="frontend/static/images/logo.png" alt="Rays of Hope logo" width="64" /> Rays of Hope Application
 
 [Rays of Hope](https://www.raysofhopeinc.org/) is a nonprofit organization dedicated to empowering youth to become leaders through community service. This application serves to assist the organization's admin members in coordinating volunteers and managing service hours.
 
@@ -70,16 +68,11 @@ To bootstrap the first administrator, add their email to `ADMIN_EMAILS` before t
 
 ## Run tests
 
-Install the development dependencies from the repository root. The following command runs the Flask and Python tests in the repository’s core suite. [UPDATE]
+Install the development dependencies from the repository root. The following command runs the Flask and Python tests in the repository’s core suite.
 
 ```bash
 python -m pip install -r requirements-dev.txt
-(
-  cd backend/tests
-  python -m unittest test_communityboard test_myprofile testcheckin \
-    testcommunityboardimages testeventposters testimageuploads \
-    testmanagemembers testvolunteerhours
-)
+python -m unittest discover -s backend/tests
 ```
 
 ## Future work
