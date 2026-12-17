@@ -157,9 +157,9 @@ class TestVolunteerHours(unittest.TestCase):
         rows = {}
         for row in re.findall(r'<tr>\s*<td>(.*?)</tr>', html, re.S):
             cells = re.findall(r'<td>(.*?)</td>', '<td>' + row, re.S)
-            if len(cells) == 5:
-                name = re.search(r'">(.*?)</a>', cells[0]).group(1)
-                rows[name] = [cell.strip() for cell in cells[1:]]
+            if len(cells) == 6:
+                name = re.search(r'<strong>(.*?)</strong>', cells[0]).group(1)
+                rows[name] = [cell.strip() for cell in cells[1:5]]
         return rows
 
     def names(self, html):
@@ -295,7 +295,7 @@ class TestVolunteerHours(unittest.TestCase):
     def test_member_details(self):
         html = self.detail_page(BOB['user_id'])
         self.get_admin_hours.assert_called_with(None, None, BOB['user_id'])
-        self.assertIn('<p class="box-subtitle">Bob Smith</p>', html)
+        self.assertIn('<dt>Member</dt><dd>Bob Smith</dd>', html)
         self.assertIn('2.0 approved hours', html)
         self.assertIn('1.5 pending hours', html)
         self.assertIn('data-time="2:00 PM - 4:00 PM"', html)
@@ -305,11 +305,10 @@ class TestVolunteerHours(unittest.TestCase):
             ('Food Drive', 'Sun, Nov 1, 2026', '2.0', 'Approved', 'Edit')])
         # The pop-up gets New York times (14:00 UTC is 9:00 AM)
         self.assertIn('data-checkin="2026-12-01T09:00" data-checkout=""', html)
-        self.assertIn('href="/admin/events/3"', html)
 
     def test_member_details_special_cases(self):
         html = self.detail_page(DANA['user_id'])
-        self.assertIn('<p class="box-subtitle">Dana</p>', html)
+        self.assertIn('<dt>Member</dt><dd>Dana</dd>', html)
         self.assertEqual(self.detail_rows(html),
                          [('Park Cleanup', 'Sun, Nov 15, 2026', '—', 'Pending', 'Review')])
 

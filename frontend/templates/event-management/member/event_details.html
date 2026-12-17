@@ -10,16 +10,18 @@
     {% include 'header.html' %}
 
     {% set buttons %}
-      <form class="rsvp-form" action="/member/events/{{ event.event_id }}/rsvp" method="post">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button name="rsvp" value="yes"
-          class="button {{ 'button-green' if rsvp is true else 'button-yellow' if rsvp is none }}">Attend Event</button>
-        <button name="rsvp" value="no"
-          class="button {{ 'button-red' if rsvp is false }}">Not Attending</button>
-        {% if rsvp is not none %}
-          <button name="rsvp" value="clear" class="button">Clear Response</button>
-        {% endif %}
-      </form>
+      {% if not ended %}
+        <form class="rsvp-form" action="/member/events/{{ event.event_id }}/rsvp" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button name="rsvp" value="yes"
+            class="button {{ 'button-green' if rsvp is true else 'button-yellow' if rsvp is none }}">Attend Event</button>
+          <button name="rsvp" value="no"
+            class="button {{ 'button-red' if rsvp is false }}">Not Attending</button>
+          {% if rsvp is not none %}
+            <button name="rsvp" value="clear" class="button">Clear Response</button>
+          {% endif %}
+        </form>
+      {% endif %}
     {% endset %}
 
     <main class="page-column">

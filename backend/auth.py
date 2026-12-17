@@ -9,6 +9,8 @@ from authlib.integrations.flask_client import OAuth, OAuthError
 import databasepostgresql as database
 import notifications
 
+MAX_NAME_LENGTH = 100
+
 oauth = OAuth()
 
 
@@ -139,9 +141,8 @@ def membership():
 
 def loggedout():
     """Show the page Auth0 returns to after logging out."""
-    redirect_to = flask.request.args.get('redirect_to')
-    if redirect_to:
-        return flask.redirect(flask.url_for(redirect_to))
+    if flask.request.args.get('redirect_to'):
+        return flask.redirect(flask.url_for('index'))
     return flask.render_template('loggedout.html')
 
 
@@ -153,10 +154,12 @@ def my_profile():
 
     user = get_user()
     display_name = flask.request.form.get('display_name', '').strip()
-    if not display_name:
-        return flask.redirect(flask.url_for('my_profile'))
-
     phone = flask.request.form.get('phone')
+    name_error = _name_error(display_name)
+    if name_error:
+        return flask.render_template('my_profile.html', display_name=display_name,
+                                     phone=phone or '', name_error=name_error), 400
+
     if phone is None or phone == user.get('phone'):
         database.set_display_name(user['user_id'], display_name)
     else:
@@ -168,6 +171,15 @@ def my_profile():
         database.update_profile(user['user_id'], display_name, formatted)
     flask.flash('Profile updated.')
     return flask.redirect(flask.url_for('my_profile'))
+
+
+def _name_error(display_name):
+    """Return an error message for a missing or long name, or ''."""
+    if not display_name:
+        return 'Enter your name.'
+    if len(display_name) > MAX_NAME_LENGTH:
+        return f'Name must be {MAX_NAME_LENGTH} characters or fewer.'
+    return ''
 
 
 def _format_phone(phone):
@@ -191,8 +203,10 @@ def profile():
     user = get_user()
     if flask.request.method == 'POST':
         display_name = flask.request.form.get('display_name', '').strip()
-        if not display_name:
-            return flask.redirect(flask.url_for('profile'))
+        name_error = _name_error(display_name)
+        if name_error:
+            return flask.render_template('profile.html', display_name=display_name,
+                                         name_error=name_error), 400
         first_time = not _has_name(user)
         database.set_display_name(user['user_id'], display_name)
         if first_time and user['pending']:

@@ -93,7 +93,7 @@ class TestMyProfile(unittest.TestCase):
         self.login(ADMIN)
         html = self.client.get('/my-profile').get_data(as_text=True)
         self.assertIn('value="Alice"', html)
-        self.assertIn('Role: Admin', html)
+        self.assertIn('>Admin<', html)
 
     def test_pending_permissions(self):
         self.login(PENDING)
@@ -104,7 +104,7 @@ class TestMyProfile(unittest.TestCase):
         self.login(MEMBER)
         html = self.client.get('/my-profile').get_data(as_text=True)
         self.assertIn('value="Bob"', html)
-        self.assertIn('Role: Volunteer', html)
+        self.assertIn('>Volunteer<', html)
 
     def test_missing_name_permissions(self):
         self.login(MISSING_NAME)

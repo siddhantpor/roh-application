@@ -19,7 +19,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
           <label class="form-field">Title <span class="required">*</span>
-            <input type="text" name="post_title" placeholder="e.g., Thank you for a great food drive!" value="{{ values.get('post_title', '') }}" required>
+            <input type="text" name="post_title" placeholder="e.g., Thank you for a great food drive!" value="{{ values.get('post_title', '') }}" maxlength="200" required>
           </label>
           {{ field_error('post_title') }}
 

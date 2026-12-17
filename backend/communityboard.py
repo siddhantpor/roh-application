@@ -146,6 +146,8 @@ def _validate_post(post_title, body, new_count, kept_count):
     errors = {}
     if not post_title:
         errors['post_title'] = 'Enter a post title.'
+    elif len(post_title) > 200:
+        errors['post_title'] = 'Post title must be 200 characters or fewer.'
     if not body and new_count + kept_count == 0:
         errors['body'] = 'Include post text, images, or both.'
     elif len(body.replace('\r\n', '\n')) > 4000:
