@@ -75,6 +75,12 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s backend/tests
 ```
 
+The tests can also be run in the following commands:
+```bash
+coverage run --source=. --omit="tests/*,test_*.py" -m pytest
+coverage html # and you can look at htmlcov/index.html for an interactive coverage report
+```
+
 ## Future work
 
 - Direct messaging between administrators and volunteers
