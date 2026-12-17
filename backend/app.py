@@ -18,6 +18,7 @@ import auth
 import checkin
 import communityboard
 import databasepostgresql as database
+import emails
 import notifications
 import places
 import posters
@@ -99,6 +100,7 @@ auth.init(app)
 checkin.init(app)
 communityboard.init(app)
 notifications.init(app)
+emails.init(app)
 utils.init(app)
 
 
@@ -335,8 +337,10 @@ def save_event(event_id=None):
     saved = database.get_event(event_id)
     if event is None:
         notifications.new_event(saved)
+        emails.new_event(saved)
     elif _details_changed(event, saved):
         notifications.event_updated(saved)
+        emails.event_updated(saved)
     flask.flash('Event saved.')
     return flask.redirect(flask.url_for('admin_event_detail', event_id=event_id))
 
@@ -519,6 +523,7 @@ def update_membership(user_id):
         flask.abort(404, 'No eligible volunteer account was found.')
     if action == 'approve':
         notifications.account_approved(user_id)
+        emails.account_approved(user_id)
     messages = {'approve': 'Membership approved.', 'decline': 'Membership declined.',
                 'revoke': 'Membership access revoked.'}
     flask.flash(messages[action])
@@ -606,7 +611,8 @@ def member_rsvp(event_id):
     answer = flask.request.form.get('rsvp')
     if answer not in ('yes', 'no', 'clear'):
         flask.abort(400, 'Choose a valid RSVP answer.')
-    if database.get_event(event_id) is None:
+    event = database.get_event(event_id)
+    if event is None:
         flask.abort(404)
 
     user_id = auth.get_user()['user_id']
@@ -615,6 +621,8 @@ def member_rsvp(event_id):
     else:
         time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         database.add_rsvp(user_id, event_id, answer == 'yes', time)
+        if answer == 'yes':
+            emails.rsvp_confirmed(user_id, event)
     return flask.redirect(flask.url_for('member_event_detail', event_id=event_id))
 
 

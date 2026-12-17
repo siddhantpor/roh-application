@@ -6,6 +6,7 @@ import phonenumbers
 from authlib.integrations.flask_client import OAuth, OAuthError
 
 import databasepostgresql as database
+import emails
 import notifications
 
 oauth = OAuth()
@@ -136,7 +137,8 @@ def my_profile():
     """Show or update the user's name and phone number."""
     authenticate()
     if flask.request.method != 'POST':
-        return flask.render_template('my_profile.html')
+        prefs, emails_on = emails.prefs_for_profile(get_user())
+        return flask.render_template('my_profile.html', prefs=prefs, emails_on=emails_on)
 
     user = get_user()
     display_name = flask.request.form.get('display_name', '').strip()
@@ -184,6 +186,7 @@ def profile():
         database.set_display_name(user['user_id'], display_name)
         if first_time and user['pending']:
             notifications.new_pending_account(display_name)
+            emails.new_pending_account(user['user_id'])
         return flask.redirect('/')
     return flask.render_template('profile.html', display_name=user['display_name'] or '')
 
